@@ -3,7 +3,7 @@
  * 
  * Pure READ-ONLY analytics engine for the Financial Intelligence Module.
  * Queries existing SQLite tables: transactions, accounts, savings_goals,
- * savings_contributions, emi_records, emi_payments, debts, subscriptions.
+ * savings_contributions, emi_records, emi_payments, debts.
  * 
  * ABSOLUTE RULES:
  * - No INSERT, UPDATE, or DELETE statements
@@ -185,40 +185,7 @@ async function fetchMonthlyEMIObligations() {
     return result ? result.total : 0;
 }
 
-/**
- * Fetch active subscriptions monthly cost (normalized to monthly).
- */
-async function fetchMonthlySubscriptionCost() {
-    const db = await ensureDb();
-    const subs = await db.getAllAsync(
-        `SELECT amount, billing_cycle, custom_interval_value, custom_interval_unit
-         FROM subscriptions WHERE is_active = 1 AND (status IS NULL OR status = 'active')`
-    );
 
-    let monthlyTotal = 0;
-    subs.forEach(sub => {
-        switch (sub.billing_cycle) {
-            case 'monthly':   monthlyTotal += sub.amount; break;
-            case 'quarterly': monthlyTotal += sub.amount / 3; break;
-            case 'yearly':    monthlyTotal += sub.amount / 12; break;
-            case 'custom': {
-                if (sub.custom_interval_value && sub.custom_interval_unit) {
-                    if (sub.custom_interval_unit === 'months') {
-                        monthlyTotal += sub.amount / sub.custom_interval_value;
-                    } else if (sub.custom_interval_unit === 'weeks') {
-                        monthlyTotal += (sub.amount * 4.33) / sub.custom_interval_value;
-                    } else if (sub.custom_interval_unit === 'days') {
-                        monthlyTotal += (sub.amount * 30.44) / sub.custom_interval_value;
-                    }
-                }
-                break;
-            }
-            default: monthlyTotal += sub.amount;
-        }
-    });
-
-    return monthlyTotal;
-}
 
 /**
  * Fetch active savings goals summary.
@@ -635,40 +602,7 @@ export async function computeSavingsGoalProgress() {
     };
 }
 
-/**
- * 11. SUBSCRIPTION BURDEN
- * Shows subscriptions as % of income and monthly spend.
- */
-export async function computeSubscriptionBurden() {
-    const { start, end } = getCurrentMonthRange();
-    const db = await ensureDb();
 
-    const incomeRow = await db.getFirstAsync(
-        `SELECT COALESCE(SUM(amount), 0) as total FROM transactions
-         WHERE date >= ? AND date <= ? AND category = 'Income'`,
-        [start, end]
-    );
-    const monthlyIncome = incomeRow ? incomeRow.total : 0;
-    const monthlySubCost = await fetchMonthlySubscriptionCost();
-
-    const burdenPct = safeDivide(monthlySubCost, monthlyIncome, 0) * 100;
-
-    // Get individual subscriptions
-    const subs = await db.getAllAsync(
-        `SELECT name, amount, billing_cycle, icon, color
-         FROM subscriptions WHERE is_active = 1 AND (status IS NULL OR status = 'active')
-         ORDER BY amount DESC LIMIT 10`
-    );
-
-    return {
-        monthlyIncome: Math.round(monthlyIncome),
-        monthlySubCost: Math.round(monthlySubCost),
-        burdenPct: Math.round(burdenPct * 10) / 10,
-        topSubscriptions: subs,
-        status: burdenPct < 5 ? 'Low' : burdenPct < 10 ? 'Moderate' : 'High',
-        statusColor: burdenPct < 5 ? '#12B76A' : burdenPct < 10 ? '#F79009' : '#F04438',
-    };
-}
 
 /**
  * 12. INCOME STABILITY INDEX
@@ -726,7 +660,6 @@ export async function computeAllMetrics() {
         lifestyleInflation,
         cashFlow,
         savingsGoals,
-        subscriptionBurden,
         incomeStability,
     ] = await Promise.all([
         computeSavingsRate().catch(e => ({ error: e.message })),
@@ -739,7 +672,6 @@ export async function computeAllMetrics() {
         computeLifestyleInflation().catch(e => ({ error: e.message })),
         computeCashFlow().catch(e => ({ error: e.message })),
         computeSavingsGoalProgress().catch(e => ({ error: e.message })),
-        computeSubscriptionBurden().catch(e => ({ error: e.message })),
         computeIncomeStability().catch(e => ({ error: e.message })),
     ]);
 
@@ -754,7 +686,6 @@ export async function computeAllMetrics() {
         lifestyleInflation,
         cashFlow,
         savingsGoals,
-        subscriptionBurden,
         incomeStability,
     };
 }

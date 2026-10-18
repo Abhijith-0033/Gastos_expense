@@ -10,18 +10,10 @@ import { Snackbar } from '../../components/Snackbar';
 import { Swipeable } from 'react-native-gesture-handler';
 import { format } from 'date-fns';
 import { ConfirmActionSheet } from '../../components/ConfirmActionSheet';
-import { SubscriptionGate } from '../../src/subscription/SubscriptionGate';
+type FilterType = string;
 
 export default function ChitFundsScreen() {
-  return (
-    <SubscriptionGate
-      feature="chit_funds"
-      title="Chit Funds is Premium"
-      description="Track monthly contributions, dividend payouts, and ROI for your chit fund investments."
-    >
-      <ChitFundsContent />
-    </SubscriptionGate>
-  );
+  return <ChitFundsContent />;
 }
 
 function ChitFundsContent() {

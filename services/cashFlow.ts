@@ -1,12 +1,11 @@
 import { getDatabase, initDatabase } from './database';
-import { getUpcomingRenewals } from './subscriptions';
 import { addDays, differenceInCalendarDays } from 'date-fns';
 
 export interface CashFlowEvent {
     type: 'income' | 'expense' | 'bill';
     description: string;
     amount: number;
-    source: 'recurring' | 'scheduled' | 'predicted' | 'subscription';
+    source: 'recurring' | 'scheduled' | 'predicted';
 }
 
 export interface CashFlowDay {
@@ -19,12 +18,7 @@ export interface CashFlowDay {
 }
 
 const ensureDb = async () => {
-    const db = getDatabase();
-    if (!db) {
-        await initDatabase();
-        return getDatabase();
-    }
-    return db;
+    return await initDatabase();
 };
 
 interface TransactionSample {
@@ -106,10 +100,6 @@ export const generateCashFlowForecast = async (days: number = 30): Promise<CashF
     const startBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
     
     // 2. Fetch all upcoming data sources
-    
-    // A. Subscriptions (next 30 days)
-    const subscriptions = await getUpcomingRenewals(days);
-    
     const now = new Date();
     const endDay = toDayString(addDays(now, days));
 
@@ -143,19 +133,6 @@ export const generateCashFlowForecast = async (days: number = 30): Promise<CashF
         let dailyIncome = 0;
         let dailyExpense = 0;
         const events: CashFlowEvent[] = [];
-        
-        // Add subscriptions
-        subscriptions.forEach(sub => {
-            if (sub.next_renewal_date.startsWith(dayStr)) {
-                dailyExpense += sub.amount;
-                events.push({
-                    type: 'expense',
-                    description: `Subscription: ${sub.name}`,
-                    amount: sub.amount,
-                    source: 'subscription'
-                });
-            }
-        });
         
         // Add bills (recharge_meta)
         bills.forEach(bill => {

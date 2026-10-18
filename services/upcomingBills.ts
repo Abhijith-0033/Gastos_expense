@@ -1,4 +1,4 @@
-import { getDatabase, initDatabase, addTransaction } from './database';
+import { getDatabase, initDatabase, addTransactionDirect } from './database';
 import { schedulePaymentNotifications, cancelPaymentNotifications, reschedulePaymentNotifications } from './paymentNotifications';
 
 export interface UpcomingBill {
@@ -7,7 +7,7 @@ export interface UpcomingBill {
   amount: number;
   category: string;
   due_date: string; // YYYY-MM-DD
-  recurrence: 'once' | 'weekly' | 'monthly' | 'yearly';
+  recurrence: 'once' | 'weekly' | 'monthly' | 'yearly' | 'custom' | string;
   status: 'pending' | 'paid' | 'snoozed' | 'overdue';
   account_id: number | null;
   notes: string | null;
@@ -178,13 +178,14 @@ export const markBillPaid = async (
 
   await db.withTransactionAsync(async () => {
     // 1. Create transaction in the database (this updates accounts automatically)
-    transactionId = await addTransaction({
+    transactionId = await addTransactionDirect({
       amount: bill.amount,
       category: bill.category || 'Bills',
       subcategory: 'Upcoming Bill',
       account_id: accountId,
       date: new Date().toISOString(),
       description: bill.name,
+      source: 'manual',
     });
 
     // 2. Cancel all upcoming notifications
@@ -202,6 +203,67 @@ export const markBillPaid = async (
        WHERE id = ?`,
       [transactionId, nowStr, nowStr, id]
     );
+
+    // 4. If bill is recurring, automatically schedule the next occurrence
+    if (bill.recurrence && bill.recurrence !== 'once') {
+      try {
+        const curDue = new Date(bill.due_date);
+        let nextDue = new Date(curDue);
+        const rec = bill.recurrence.toLowerCase();
+
+        if (rec === 'weekly') {
+          nextDue.setDate(nextDue.getDate() + 7);
+        } else if (rec === 'monthly') {
+          nextDue.setMonth(nextDue.getMonth() + 1);
+        } else if (rec === 'yearly') {
+          nextDue.setFullYear(nextDue.getFullYear() + 1);
+        } else {
+          const match = rec.match(/every\s+(\d+)\s+(day|week|month|year)s?/i);
+          if (match) {
+            const num = parseInt(match[1], 10) || 1;
+            const unit = match[2].toLowerCase();
+            if (unit === 'day') nextDue.setDate(nextDue.getDate() + num);
+            else if (unit === 'week') nextDue.setDate(nextDue.getDate() + (num * 7));
+            else if (unit === 'month') nextDue.setMonth(nextDue.getMonth() + num);
+            else if (unit === 'year') nextDue.setFullYear(nextDue.getFullYear() + num);
+          } else {
+            nextDue.setMonth(nextDue.getMonth() + 1);
+          }
+        }
+
+        const nextDueStr = nextDue.toISOString().split('T')[0];
+        const res = await db.runAsync(
+          `INSERT INTO upcoming_bills 
+            (name, amount, category, due_date, recurrence, status, account_id, notes, icon, color) 
+           VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)`,
+          [
+            bill.name,
+            bill.amount,
+            bill.category || 'Bills',
+            nextDueStr,
+            bill.recurrence,
+            bill.account_id,
+            bill.notes,
+            bill.icon || '📄',
+            bill.color || '#2563EB'
+          ]
+        );
+
+        if (res?.lastInsertRowId) {
+          await schedulePaymentNotifications({
+            id: res.lastInsertRowId,
+            type: 'bill',
+            name: bill.name,
+            amount: bill.amount,
+            dueDate: nextDueStr,
+            category: bill.category || 'Bills',
+            accountId: bill.account_id || undefined,
+          });
+        }
+      } catch (err) {
+        console.warn('Failed to auto-schedule next occurrence of recurring bill:', err);
+      }
+    }
   });
 
   return transactionId;

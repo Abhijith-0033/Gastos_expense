@@ -9,37 +9,21 @@ import { useTheme } from '../../context/ThemeContext';
 import { Colors, Typography, Layout } from '../../constants/Theme';
 import { checkReminderStatus, scheduleDailyReminder } from '../../services/notifications';
 import { exportData, exportCSV, restoreData } from '../../services/backup';
-import { Crown, Sparkles } from 'lucide-react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useSubscription } from '../../src/subscription/useSubscription';
 
 function SettingsContent() {
     const router = useRouter();
     const { soundEnabled, setSoundEnabled } = useApp();
-    const { isPremium, isTrialActive, trialDaysRemaining, trialHoursRemaining, restorePurchases } = useSubscription();
     const [reminderEnabled, setReminderEnabled] = useState(true);
 
     const handleBackupJSON = () => {
-        if (!isPremium && !isTrialActive) {
-            router.push('/paywall');
-            return;
-        }
         exportData();
     };
 
     const handleExportCSV = () => {
-        if (!isPremium && !isTrialActive) {
-            router.push('/paywall');
-            return;
-        }
         exportCSV();
     };
 
     const handleRestore = () => {
-        if (!isPremium && !isTrialActive) {
-            router.push('/paywall');
-            return;
-        }
         restoreData();
     };
 
@@ -65,53 +49,6 @@ function SettingsContent() {
     return (
         <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 140 }}>
             <Text style={styles.headerTitle}>Settings</Text>
-
-            {/* Premium Status Header Card */}
-            <View style={styles.premiumCardContainer}>
-                {isPremium ? (
-                    <View style={[styles.premiumCard, styles.premiumCardActive]}>
-                        <View style={styles.premiumHeader}>
-                            <Crown size={24} color="#EAB308" style={{ marginRight: 8 }} />
-                            <Text style={[styles.premiumTitle, { color: Colors.white }]}>Gastos Premium Active</Text>
-                        </View>
-                        <Text style={[styles.premiumDesc, { color: 'rgba(255,255,255,0.8)' }]}>
-                            You have unlimited access to all features, reports, and modules.
-                        </Text>
-                        <View style={styles.premiumActionRow}>
-                            <TouchableOpacity style={styles.restoreBtn} onPress={() => router.push('/paywall')}>
-                                <Text style={styles.restoreBtnText}>View Plan Details</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                ) : (
-                    <LinearGradient
-                        colors={[Colors.primary[600], Colors.primary[800]]}
-                        style={styles.premiumCard}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                    >
-                        <View style={styles.premiumHeader}>
-                            <Crown size={24} color="#FACC15" style={{ marginRight: 8 }} />
-                            <Text style={[styles.premiumTitle, { color: Colors.white }]}>
-                                {isTrialActive ? `Free Trial: ${trialDaysRemaining > 1 ? `${trialDaysRemaining} days` : `${trialHoursRemaining} hours`} left` : 'Unlock Gastos Premium'}
-                            </Text>
-                        </View>
-                        <Text style={[styles.premiumDesc, { color: 'rgba(255,255,255,0.85)' }]}>
-                            {isTrialActive 
-                                ? 'Upgrade today to lock in full access to EMI, Debt, Sinking Funds & reports.' 
-                                : 'Your trial has ended. Upgrade to regain full access to advanced features.'}
-                        </Text>
-                        <View style={styles.premiumActionRow}>
-                            <TouchableOpacity style={styles.upgradeBtn} onPress={() => router.push('/paywall')}>
-                                <Text style={styles.upgradeBtnText}>Get Premium</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={styles.restoreBtnLink} onPress={restorePurchases}>
-                                <Text style={[styles.restoreBtnLinkText, { color: Colors.white }]}>Restore</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </LinearGradient>
-                )}
-            </View>
 
             <View style={styles.section}>
                 <Text style={styles.sectionTitle}>General</Text>
@@ -229,14 +166,6 @@ function SettingsContent() {
                         <CalendarClock size={20} color="#2563EB" />
                     </View>
                     <Text style={styles.rowText}>Cash Flow Calendar</Text>
-                    <ChevronRight size={20} color="#9ca3af" />
-                </TouchableOpacity>
-
-                <TouchableOpacity style={styles.row} onPress={() => router.push('/subscriptions' as any)}>
-                    <View style={[styles.rowIcon, { backgroundColor: '#FCE4EC' }]}>
-                        <RefreshCw size={20} color="#E91E63" />
-                    </View>
-                    <Text style={styles.rowText}>Subscriptions Tracker</Text>
                     <ChevronRight size={20} color="#9ca3af" />
                 </TouchableOpacity>
 
@@ -500,78 +429,6 @@ const styles = StyleSheet.create({
         fontSize: Typography.size.sm,
         color: Colors.gray[500],
         marginTop: 2,
-    },
-    premiumCardContainer: {
-        marginBottom: 20,
-    },
-    premiumCard: {
-        backgroundColor: Colors.primary[50],
-        borderWidth: 1,
-        borderColor: Colors.primary[200],
-        borderRadius: 24,
-        padding: 20,
-    },
-    premiumCardActive: {
-        backgroundColor: Colors.gray[900],
-        borderColor: Colors.gray[800],
-    },
-    premiumCardTrial: {
-        backgroundColor: Colors.primary[50],
-        borderColor: Colors.primary[100],
-    },
-    premiumHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 8,
-    },
-    premiumTitle: {
-        fontSize: Typography.size.md,
-        fontFamily: Typography.family.bold,
-        color: Colors.primary[800],
-    },
-    premiumDesc: {
-        fontSize: Typography.size.sm,
-        fontFamily: Typography.family.regular,
-        color: Colors.gray[600],
-        lineHeight: 20,
-        marginBottom: 16,
-    },
-    premiumActionRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-    },
-    upgradeBtn: {
-        backgroundColor: Colors.primary[500],
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 12,
-    },
-    upgradeBtnText: {
-        color: Colors.white,
-        fontFamily: Typography.family.bold,
-        fontSize: Typography.size.sm,
-    },
-    restoreBtn: {
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 12,
-        alignSelf: 'flex-start',
-    },
-    restoreBtnText: {
-        color: Colors.white,
-        fontFamily: Typography.family.bold,
-        fontSize: Typography.size.sm,
-    },
-    restoreBtnLink: {
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-    },
-    restoreBtnLinkText: {
-        color: Colors.primary[600],
-        fontFamily: Typography.family.bold,
-        fontSize: Typography.size.sm,
     },
 });
 

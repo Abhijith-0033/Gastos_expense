@@ -71,11 +71,13 @@ const DEFAULT_THEME_CONFIG: ThemeConfig = {
 const DEFAULT_DASHBOARD_WIDGETS: DashboardWidget[] = [
   { id: 'balance_card', label: 'Main Balance Card', description: 'Total account balance & account switcher', visible: true, order: 0, locked: true },
   { id: 'metrics_grid', label: 'Income & Expense Grid', description: 'Today, Weekly, Yearly stats', visible: true, order: 1 },
-  { id: 'monthly_spending', label: 'Monthly Breakdown', description: 'This Month spending & mini pie chart', visible: true, order: 2 },
-  { id: 'satisfaction_card', label: 'Financial Satisfaction', description: 'Financial wellness indicator', visible: true, order: 3 },
-  { id: 'cashflow_emi', label: 'Cash Flow & EMI Tracker', description: 'Monthly net cash flow & active EMIs', visible: true, order: 4 },
-  { id: 'budget_progress', label: 'Budget Progress', description: 'Active budget progress scroll view', visible: true, order: 5 },
-  { id: 'financial_modules', label: 'Financial Modules', description: 'Expense Books, Debts & Receivables', visible: true, order: 6 },
+  { id: 'savings_rate_gauge', label: 'Savings Rate Efficiency', description: 'Monthly savings rate & benchmark progress ring', visible: true, order: 2 },
+  { id: 'monthly_spending', label: 'Monthly Breakdown', description: 'This Month spending & mini pie chart', visible: true, order: 3 },
+  { id: 'weekly_chart', label: 'Weekly Spending Velocity', description: '7-day daily spending bar chart', visible: true, order: 4 },
+  { id: 'satisfaction_card', label: 'Financial Satisfaction', description: 'Financial wellness indicator', visible: true, order: 5 },
+  { id: 'cashflow_emi', label: 'Cash Flow & EMI Tracker', description: 'Monthly net cash flow & active EMIs', visible: true, order: 6 },
+  { id: 'budget_progress', label: 'Budget Progress', description: 'Active budget progress scroll view', visible: true, order: 7 },
+  { id: 'financial_modules', label: 'Financial Modules', description: 'Expense Books, Debts & Receivables', visible: true, order: 8 },
 ];
 
 const DEFAULT_SIDE_PANEL_ITEMS: SidePanelItemConfig[] = [

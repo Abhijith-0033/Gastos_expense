@@ -11,13 +11,10 @@ import { formatCurrency } from '../utils/currency';
 import { Colors, Layout, Typography } from '../constants/Theme';
 import { useTheme } from '../context/ThemeContext';
 import { useRouter } from 'expo-router';
-import { useSubscription } from '../src/subscription/useSubscription';
-
 export default function ManageAccountsScreen() {
     const router = useRouter();
     const { accounts, refreshData } = useApp();
     const { colors } = useTheme();
-    const { isPremium, isTrialActive } = useSubscription();
 
     const [modalVisible, setModalVisible] = useState(false);
     const [editingAccount, setEditingAccount] = useState<Account | null>(null);
@@ -36,10 +33,6 @@ export default function ManageAccountsScreen() {
     const [type, setType] = useState('General');
 
     const openAdd = () => {
-        if (!isPremium && !isTrialActive && accounts.length >= 1) {
-            router.push('/paywall');
-            return;
-        }
         setEditingAccount(null);
         setName('');
         setBalance('');
@@ -329,33 +322,5 @@ const styles = StyleSheet.create({
         color: Colors.white,
         fontFamily: Typography.family.bold,
         fontSize: Typography.size.md,
-    },
-    lockedCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: Colors.warning[50],
-        borderWidth: 1,
-        borderColor: Colors.warning[200],
-        borderRadius: Layout.radius.lg,
-        padding: 16,
-        marginTop: 8,
-        marginBottom: 20,
-    },
-    lockedTitle: {
-        fontSize: Typography.size.sm,
-        fontFamily: Typography.family.bold,
-        color: Colors.warning[700],
-    },
-    lockedSubtitle: {
-        fontSize: Typography.size.xs,
-        fontFamily: Typography.family.medium,
-        color: Colors.warning[600],
-        marginTop: 2,
-        lineHeight: 14,
-    },
-    upgradeText: {
-        fontSize: Typography.size.xs,
-        fontFamily: Typography.family.bold,
-        color: Colors.warning[700],
     },
 });

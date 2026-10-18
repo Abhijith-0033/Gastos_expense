@@ -167,8 +167,6 @@ export default function CertificateScreen() {
       await updateUserName(trimmed);
       setUserName(trimmed);
       setEditModalVisible(false);
-      // Sync RevenueCat attributes on edit (non-blocking)
-      import('../services/revenueCatSync').then(m => m.syncUserAttributes()).catch(() => {});
     } catch (_err) {
       Alert.alert('Error', 'Could not update name. Please try again.');
     } finally {

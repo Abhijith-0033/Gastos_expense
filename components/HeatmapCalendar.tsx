@@ -9,12 +9,19 @@ interface HeatmapCalendarProps {
     transactions: Transaction[];
     onDayPress: (date: Date) => void;
     selectedDate: Date;
+    upcomingBills?: Array<{ due_date: string; amount?: number; name?: string; status?: string }>;
 }
 
 const screenWidth = Dimensions.get('window').width;
 const cellSize = (screenWidth - 40) / 7; // 40 = padding
 
-export const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({ month, transactions, onDayPress, selectedDate }) => {
+export const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({ 
+    month, 
+    transactions, 
+    onDayPress, 
+    selectedDate,
+    upcomingBills = [],
+}) => {
 
     // 1. Calculate Daily Totals & Max Spend
     const { dailyMap, maxSpend } = useMemo(() => {
@@ -34,14 +41,26 @@ export const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({ month, transac
         return { dailyMap: map, maxSpend: max };
     }, [transactions]);
 
-    // 2. Generate Days
+    // 2. Upcoming Bills Map
+    const upcomingMap = useMemo(() => {
+        const map = new Map<string, number>();
+        if (!upcomingBills) return map;
+        upcomingBills.forEach(b => {
+            if (!b.due_date) return;
+            const key = b.due_date.slice(0, 10);
+            map.set(key, (map.get(key) || 0) + 1);
+        });
+        return map;
+    }, [upcomingBills]);
+
+    // 3. Generate Days
     const days = useMemo(() => {
         const start = startOfMonth(month);
         const end = endOfMonth(month);
         return eachDayOfInterval({ start, end });
     }, [month]);
 
-    // 3. Get Color Intensity
+    // 4. Get Color Intensity
     const getIntensityColor = (date: Date) => {
         const key = format(date, 'yyyy-MM-dd');
         const amount = dailyMap.get(key) || 0;
@@ -76,30 +95,47 @@ export const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({ month, transac
                     <View key={`empty-${i}`} style={styles.cell} />
                 ))}
 
-                {days.map((day: Date, i: number) => (
-                    <TouchableOpacity
-                        key={i}
-                        style={[
-                            styles.cell,
-                            { backgroundColor: getIntensityColor(day) },
-                            isSelected(day) && styles.selectedCell
-                        ]}
-                        onPress={() => onDayPress(day)}
-                    >
-                        <Text style={[
-                            styles.dayText,
-                            isSelected(day) && styles.selectedDayText,
-                            dailyMap.get(format(day, 'yyyy-MM-dd')) ? { color: Colors.gray[900] } : { color: Colors.gray[400] },
-                            // White text for dark backgrounds
-                            ((dailyMap.get(format(day, 'yyyy-MM-dd')) || 0) / (maxSpend || 1)) > 0.4 && { color: 'white' }
-                        ]}>
-                            {format(day, 'd')}
-                        </Text>
-                    </TouchableOpacity>
-                ))}
+                {days.map((day: Date, i: number) => {
+                    const dayKey = format(day, 'yyyy-MM-dd');
+                    const hasUpcoming = (upcomingMap.get(dayKey) || 0) > 0;
+                    const isDarkCell = ((dailyMap.get(dayKey) || 0) / (maxSpend || 1)) > 0.4;
+
+                    return (
+                        <TouchableOpacity
+                            key={i}
+                            style={[
+                                styles.cell,
+                                { backgroundColor: getIntensityColor(day) },
+                                isSelected(day) && styles.selectedCell
+                            ]}
+                            onPress={() => onDayPress(day)}
+                        >
+                            <Text style={[
+                                styles.dayText,
+                                isSelected(day) && styles.selectedDayText,
+                                dailyMap.get(dayKey) ? { color: Colors.gray[900] } : { color: Colors.gray[400] },
+                                isDarkCell && { color: 'white' }
+                            ]}>
+                                {format(day, 'd')}
+                            </Text>
+
+                            {hasUpcoming && (
+                                <View style={[
+                                    styles.upcomingDot,
+                                    isDarkCell && { backgroundColor: '#38BDF8' }
+                                ]} />
+                            )}
+                        </TouchableOpacity>
+                    );
+                })}
             </View>
 
             <View style={styles.legend}>
+                <View style={styles.upcomingLegendItem}>
+                    <View style={styles.upcomingDotSample} />
+                    <Text style={styles.legendLabel}>Upcoming</Text>
+                </View>
+
                 <Text style={styles.legendLabel}>Less</Text>
                 <View style={[styles.legendDot, { backgroundColor: Colors.primary[100] }]} />
                 <View style={[styles.legendDot, { backgroundColor: Colors.primary[300] }]} />
@@ -150,12 +186,31 @@ const styles = StyleSheet.create({
     selectedDayText: {
         fontWeight: '800',
     },
+    upcomingDot: {
+        position: 'absolute',
+        bottom: 3,
+        width: 4,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: Colors.primary[600],
+    },
     legend: {
         flexDirection: 'row',
-        justifyContent: 'flex-end',
         alignItems: 'center',
         marginTop: 10,
-        paddingRight: 10,
+        paddingHorizontal: 8,
+    },
+    upcomingLegendItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginRight: 'auto',
+        gap: 5,
+    },
+    upcomingDotSample: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: Colors.primary[600],
     },
     legendDot: {
         width: 12,

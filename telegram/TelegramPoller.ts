@@ -1,8 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import * as Notifications from 'expo-notifications';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { TELEGRAM_KEYS, fetchPending, markProcessed, sendCommandResponse } from './TelegramService';
 import { processPendingTransaction, processCommand, processUndo } from './TelegramProcessor';
+
+const isExpoGo =
+  Constants.appOwnership === 'expo' ||
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 // We'll dynamically import background fetch to avoid crashes if not installed
 let BackgroundFetch: any = null;
@@ -175,6 +180,12 @@ export function stopPolling(): void {
  * Safe to call multiple times — will not re-register if already registered.
  */
 export async function registerBackgroundTask(): Promise<void> {
+  if (isExpoGo) {
+    // Background Fetch is not supported in Expo Go sandbox; foreground polling is active.
+    console.log('[Telegram] Running in Expo Go: foreground polling active');
+    return;
+  }
+
   if (!BackgroundFetch || !TaskManager) {
     console.warn('[Telegram] Background fetch not available — skipping task registration');
     return;
@@ -218,7 +229,7 @@ export async function registerBackgroundTask(): Promise<void> {
  * Unregister the background task (called on disconnect).
  */
 export async function unregisterBackgroundTask(): Promise<void> {
-  if (!BackgroundFetch || !TaskManager) return;
+  if (isExpoGo || !BackgroundFetch || !TaskManager) return;
   try {
     const isRegistered = await TaskManager.isTaskRegisteredAsync(TELEGRAM_BACKGROUND_TASK);
     if (isRegistered) {

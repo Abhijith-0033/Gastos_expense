@@ -368,27 +368,7 @@ const renderSavingsGoals = (data: any) => (
     </>
 );
 
-const renderSubscriptionBurden = (data: any) => (
-    <>
-        <Row label="Monthly Income" value={formatCurrency(data.monthlyIncome)} highlight />
-        <Row label="Monthly Subscription Cost" value={formatCurrency(data.monthlySubCost)} highlight />
-        <Row label="% of Income" value={`${data.burdenPct}%`} />
-        <Divider />
-        <SectionTitle title="Top Subscriptions" />
-        {(data.topSubscriptions || []).map((sub: any, i: number) => (
-            <Row
-                key={i}
-                label={`${sub.icon || '📦'} ${sub.name}`}
-                value={`${formatCurrency(sub.amount)} / ${sub.billing_cycle}`}
-            />
-        ))}
-        <View style={styles.infoBox}>
-            <Text style={styles.infoText}>
-                💡 Subscriptions under <Text style={styles.infoBold}>5% of income</Text> are sustainable. Review and cancel services you rarely use.
-            </Text>
-        </View>
-    </>
-);
+
 
 const renderIncomeStability = (data: any) => (
     <>
@@ -428,7 +408,6 @@ const RENDERERS: Record<string, (data: any) => React.ReactNode> = {
     lifestyleInflation: renderLifestyleInflation,
     cashFlow: renderCashFlow,
     savingsGoals: renderSavingsGoals,
-    subscriptionBurden: renderSubscriptionBurden,
     incomeStability: renderIncomeStability,
 };
 

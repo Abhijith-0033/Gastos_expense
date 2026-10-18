@@ -18,7 +18,7 @@ export async function getRecentTransactions(limit = 5): Promise<RecentTx[]> {
       `SELECT t.id, t.amount, t.category, t.subcategory, t.account_id, t.description, a.name as account_name
        FROM transactions t
        LEFT JOIN accounts a ON t.account_id = a.id
-       WHERE t.type = 'expense' OR t.category NOT IN ('Income', 'Transfer')
+       WHERE t.category NOT IN ('Income', 'Transfer', 'Debt/Credit')
        ORDER BY t.created_at DESC
        LIMIT ?`,
       [limit]
@@ -38,8 +38,8 @@ export async function getTodayExpenseTotal(): Promise<number> {
     const res = await db.getFirstAsync<{ total: number }>(
       `SELECT COALESCE(SUM(amount), 0) as total
        FROM transactions
-       WHERE date = ? AND (type = 'expense' OR (type IS NULL AND category NOT IN ('Income', 'Transfer', 'Debt/Credit')))`,
-      [today]
+       WHERE date LIKE ? AND category NOT IN ('Income', 'Transfer', 'Debt/Credit')`,
+      [`${today}%`]
     );
     return res?.total || 0;
   } catch (e) {
@@ -56,8 +56,8 @@ export async function getMonthIncomeTotal(): Promise<number> {
     const res = await db.getFirstAsync<{ total: number }>(
       `SELECT COALESCE(SUM(amount), 0) as total
        FROM transactions
-       WHERE date LIKE ? AND (type = 'income' OR category = 'Income')`,
-      [`${currentMonth}-%`]
+       WHERE date LIKE ? AND category = 'Income'`,
+      [`${currentMonth}%`]
     );
     return res?.total || 0;
   } catch (e) {

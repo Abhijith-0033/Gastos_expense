@@ -234,32 +234,6 @@ const runMigrations = async (db: SQLite.SQLiteDatabase) => {
         FOREIGN KEY (goal_id) REFERENCES savings_goals(id) ON DELETE CASCADE
       );
 
-      CREATE TABLE IF NOT EXISTS subscriptions (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL,
-        amount REAL NOT NULL,
-        billing_cycle TEXT NOT NULL DEFAULT 'monthly',
-        next_renewal_date TEXT NOT NULL,
-        category TEXT DEFAULT 'Subscriptions',
-        account_id INTEGER,
-        icon TEXT DEFAULT '📦',
-        color TEXT DEFAULT '#7C3AED',
-        is_active INTEGER DEFAULT 1,
-        reminder_notification_id TEXT,
-        notes TEXT,
-        created_at INTEGER NOT NULL,
-        last_updated INTEGER NOT NULL,
-        custom_interval_value INTEGER DEFAULT NULL,
-        custom_interval_unit TEXT DEFAULT NULL,
-        website TEXT DEFAULT NULL,
-        auto_renew INTEGER DEFAULT 1,
-        payment_method TEXT DEFAULT NULL,
-        sub_category TEXT DEFAULT NULL,
-        reminder_days_before INTEGER DEFAULT 3,
-        status TEXT DEFAULT 'active',
-        FOREIGN KEY (account_id) REFERENCES accounts(id)
-      );
-
       CREATE TABLE IF NOT EXISTS notification_schedules (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         item_type TEXT NOT NULL,
@@ -492,9 +466,9 @@ const runMigrations = async (db: SQLite.SQLiteDatabase) => {
         { id: '1', name: 'Food', subcategories: ['Groceries', 'Dining Out', 'Snacks'] },
         { id: '2', name: 'Transport', subcategories: ['Fuel', 'Public Transport', 'Maintenance'] },
         { id: '3', name: 'Housing', subcategories: ['Rent', 'Utilities', 'Repairs'] },
-        { id: '4', name: 'Entertainment', subcategories: ['Movies', 'Games', 'Subscriptions'] },
+        { id: '4', name: 'Entertainment', subcategories: ['Movies', 'Games', 'OTT & Streaming'] },
         { id: '5', name: 'Income', subcategories: ['Salary', 'Freelance', 'Investment'] },
-        { id: '6', name: 'Subscription', subcategories: ['Streaming', 'Cloud Storage', 'Music', 'Software', 'Gaming', 'Other'] },
+        { id: '6', name: 'Digital Services', subcategories: ['Streaming', 'Cloud Storage', 'Music', 'Software', 'Gaming', 'Other'] },
       ];
       for (const cat of defaultCategories) {
         const catResult = await db.runAsync(
@@ -580,22 +554,8 @@ const runMigrations = async (db: SQLite.SQLiteDatabase) => {
   }
 
   if (version < 4) {
-    // Version 4: Subscription Cache + Scheduled Expenses tables
+    // Version 4: Scheduled Expenses tables
     await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS subscription_cache (
-        id                  INTEGER PRIMARY KEY,
-        revenuecat_user_id  TEXT NOT NULL,
-        tier                TEXT DEFAULT 'free',
-        plan                TEXT DEFAULT NULL,
-        trial_start_date    TEXT DEFAULT NULL,
-        trial_end_date      TEXT DEFAULT NULL,
-        subscription_expiry TEXT DEFAULT NULL,
-        last_verified       TEXT DEFAULT NULL,
-        is_trial_active     INTEGER DEFAULT 0,
-        created_at          TEXT DEFAULT (datetime('now')),
-        updated_at          TEXT DEFAULT (datetime('now'))
-      );
-
       CREATE TABLE IF NOT EXISTS scheduled_expenses (
         id                    INTEGER PRIMARY KEY AUTOINCREMENT,
         name                  TEXT NOT NULL,
@@ -840,10 +800,95 @@ const runMigrations = async (db: SQLite.SQLiteDatabase) => {
     await setDbVersion(db, version);
   }
 
+  if (version < 12) {
+    // Version 12: Drop legacy subscription_cache table
+    await db.execAsync(`DROP TABLE IF EXISTS subscription_cache;`);
+
+    version = 12;
+    await setDbVersion(db, version);
+  }
+
+  if (version < 13) {
+    // Version 13: Drop subscriptions table and clean notification_schedules
+    await db.execAsync(`DROP TABLE IF EXISTS subscriptions;`);
+    await db.execAsync(`DELETE FROM notification_schedules WHERE item_type = 'subscription';`);
+
+    version = 13;
+    await setDbVersion(db, version);
+  }
+
+  if (version < 14) {
+    // Version 14: Unique index on scheduled_expense_log to prevent duplicate approval entries
+    try {
+      await db.execAsync(`
+        DELETE FROM scheduled_expense_log 
+        WHERE id NOT IN (
+          SELECT MIN(id) 
+          FROM scheduled_expense_log 
+          GROUP BY scheduled_expense_id, scheduled_date
+        );
+      `);
+    } catch (_e) {
+      // Table may not have duplicates or query error
+    }
+
+    await db.execAsync(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_sched_log_unique 
+      ON scheduled_expense_log(scheduled_expense_id, scheduled_date);
+    `);
+
+    version = 14;
+    await setDbVersion(db, version);
+  }
+
+  if (version < 15) {
+    // Version 15: Add type column to transactions and index for architectural standard
+    try {
+      await db.execAsync(
+        `ALTER TABLE transactions ADD COLUMN type TEXT DEFAULT NULL;`
+      );
+    } catch (_e) {
+      // Column might already exist
+    }
+
+    try {
+      await db.execAsync(`
+        UPDATE transactions 
+        SET type = CASE 
+          WHEN category = 'Income' THEN 'income'
+          WHEN category = 'Transfer' THEN 'transfer'
+          ELSE 'expense'
+        END
+        WHERE type IS NULL;
+      `);
+      await db.execAsync(`
+        CREATE INDEX IF NOT EXISTS idx_txn_type ON transactions(type);
+      `);
+    } catch (_e) {}
+
+    version = 15;
+    await setDbVersion(db, version);
+  }
+
+  if (version < 16) {
+    // Version 16: Add last_notified_date to scheduled_expenses for idempotent notification gating
+    try {
+      await db.execAsync(
+        `ALTER TABLE scheduled_expenses ADD COLUMN last_notified_date TEXT DEFAULT NULL;`
+      );
+    } catch (_e) {
+      // Column might already exist
+    }
+
+    version = 16;
+    await setDbVersion(db, version);
+  }
+
   console.log(`Database migrated successfully to version ${version}`);
 };
 
 export const initDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
+  if (db) return db;
   if (dbInitPromise) return dbInitPromise;
 
   dbInitPromise = (async () => {
@@ -876,6 +921,10 @@ export const getDatabase = () => {
   if (!db) {
     throw new Error("Database not initialized. Ensure initDatabase() is called.");
   }
+  return db;
+};
+
+export const getDatabaseSafe = (): SQLite.SQLiteDatabase | null => {
   return db;
 };
 
@@ -923,10 +972,11 @@ export const addTransaction = async (tx: Omit<Transaction, 'id' | 'created_at'>)
 
   try {
     let insertedId = 0;
+    const txType = tx.type || (tx.category === 'Income' ? 'income' : tx.category === 'Transfer' ? 'transfer' : 'expense');
     await db.withTransactionAsync(async () => {
       const result = await db.runAsync(
-        `INSERT INTO transactions (amount, category, subcategory, account_id, date, description, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [tx.amount, tx.category, tx.subcategory, tx.account_id, tx.date, tx.description, timestamp]
+        `INSERT INTO transactions (amount, category, subcategory, account_id, date, description, created_at, type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [tx.amount, tx.category, tx.subcategory, tx.account_id, tx.date, tx.description, timestamp, txType]
       );
       insertedId = result.lastInsertRowId;
 
@@ -952,10 +1002,11 @@ export const addTransactionDirect = async (
 
   try {
     let insertedId = 0;
+    const txType = tx.type || (tx.category === 'Income' ? 'income' : tx.category === 'Transfer' ? 'transfer' : 'expense');
     await db.withTransactionAsync(async () => {
       const result = await db.runAsync(
-        `INSERT INTO transactions (amount, category, subcategory, account_id, date, description, created_at, source)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO transactions (amount, category, subcategory, account_id, date, description, created_at, source, type)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           tx.amount,
           tx.category,
@@ -964,7 +1015,8 @@ export const addTransactionDirect = async (
           tx.date,
           tx.description || '',
           timestamp,
-          tx.source ?? 'manual'
+          tx.source ?? 'manual',
+          txType
         ]
       );
       insertedId = result.lastInsertRowId;
@@ -1531,32 +1583,7 @@ export interface SavingsContribution {
   created_at: number;
 }
 
-// --- Subscriptions ---
-export interface Subscription {
-  id: number;
-  name: string;
-  amount: number;
-  billing_cycle: 'monthly' | 'quarterly' | 'yearly' | 'custom';
-  next_renewal_date: string;
-  category: string;
-  account_id: number | null;
-  icon: string;
-  color: string;
-  is_active: number;
-  reminder_notification_id: string;
-  notes: string;
-  created_at: number;
-  last_updated: number;
-  // Feature 4B/4C/4E
-  custom_interval_value?: number;
-  custom_interval_unit?: 'days' | 'weeks' | 'months';
-  website?: string;
-  auto_renew?: number;
-  payment_method?: string;
-  sub_category?: string;
-  reminder_days_before?: number;
-  status?: 'active' | 'paused' | 'cancelled';
-}
+
 
 export const addRechargeMeta = async (meta: Omit<RechargeMeta, 'id'>) => {
   await initDatabase();
@@ -1660,25 +1687,12 @@ export const getTransactionsForMonth = async (date: Date): Promise<Transaction[]
   await initDatabase();
   const db = getDatabase();
   
-  let isFreeUser = true;
-  try {
-    const cache = await db.getFirstAsync<{ tier: string; is_trial_active: number }>(
-      'SELECT tier, is_trial_active FROM subscription_cache LIMIT 1'
-    );
-    if (cache && (cache.tier === 'premium' || cache.is_trial_active === 1)) {
-      isFreeUser = false;
-    }
-  } catch (e) {}
-
-  const start = new Date(date.getFullYear(), date.getMonth(), 1).toISOString();
-  const end = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999).toISOString();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const monthPrefix = `${year}-${month}`;
   
-  let query = 'SELECT * FROM transactions WHERE date >= ? AND date <= ?';
-  const params = [start, end];
-  if (isFreeUser) {
-    query += " AND date >= date('now', '-30 days')";
-  }
-  query += ' ORDER BY date DESC';
+  const query = 'SELECT * FROM transactions WHERE substr(date, 1, 7) = ? ORDER BY date DESC, id DESC';
+  const params = [monthPrefix];
   
   const txs = await db.getAllAsync<Transaction>(query, params);
   return txs.map(t => ({
@@ -1691,25 +1705,13 @@ export const getTransactionsForDay = async (date: Date): Promise<Transaction[]> 
   await initDatabase();
   const db = getDatabase();
   
-  let isFreeUser = true;
-  try {
-    const cache = await db.getFirstAsync<{ tier: string; is_trial_active: number }>(
-      'SELECT tier, is_trial_active FROM subscription_cache LIMIT 1'
-    );
-    if (cache && (cache.tier === 'premium' || cache.is_trial_active === 1)) {
-      isFreeUser = false;
-    }
-  } catch (e) {}
-
-  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
-  const end = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999).toISOString();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const dayPrefix = `${year}-${month}-${day}`;
   
-  let query = 'SELECT * FROM transactions WHERE date >= ? AND date <= ?';
-  const params = [start, end];
-  if (isFreeUser) {
-    query += " AND date >= date('now', '-30 days')";
-  }
-  query += ' ORDER BY date DESC';
+  const query = 'SELECT * FROM transactions WHERE substr(date, 1, 10) = ? ORDER BY date DESC, id DESC';
+  const params = [dayPrefix];
   
   const txs = await db.getAllAsync<Transaction>(query, params);
   return txs.map(t => ({
@@ -1733,23 +1735,9 @@ export const getTransactionsPaginated = async (
   await initDatabase();
   const db = getDatabase();
 
-  let isFreeUser = true;
-  try {
-    const cache = await db.getFirstAsync<{ tier: string; is_trial_active: number }>(
-      'SELECT tier, is_trial_active FROM subscription_cache LIMIT 1'
-    );
-    if (cache && (cache.tier === 'premium' || cache.is_trial_active === 1)) {
-      isFreeUser = false;
-    }
-  } catch (e) {}
-
   let query = 'SELECT * FROM transactions';
   const conditions: string[] = [];
   const params: any[] = [];
-
-  if (isFreeUser) {
-    conditions.push("date >= date('now', '-30 days')");
-  }
 
   if (filters) {
     if (filters.accountId !== undefined && filters.accountId !== null) {

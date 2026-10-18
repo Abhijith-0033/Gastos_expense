@@ -18,6 +18,7 @@ export default function TabLayout() {
   // Swipe Navigation Logic
   const currentIndex = useRef(0);
   const translateX = useRef(new Animated.Value(0)).current;
+  const cleanPath = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
 
   useEffect(() => {
     const routeMap: Record<string, number> = {
@@ -30,11 +31,9 @@ export default function TabLayout() {
       '/analytics': 2,
       '/settings': 3
     };
-    // Clean pathname for mapping
-    const cleanPath = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
     const idx = routeMap[cleanPath] ?? 0;
     currentIndex.current = idx;
-  }, [pathname]);
+  }, [cleanPath]);
 
   const showLabels = themeConfig.tabBarStyle === 'minimal';
   const isStandard = themeConfig.tabBarStyle === 'standard';
@@ -117,9 +116,12 @@ export default function TabLayout() {
     }
   };
 
+  const isAddScreen = cleanPath === '/(tabs)/add' || cleanPath === '/add' || pathname.includes('/add');
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <PanGestureHandler
+        enabled={!isAddScreen}
         activeOffsetX={[-20, 20]}
         failOffsetY={[-15, 15]}
         onGestureEvent={onGestureEvent}
@@ -127,10 +129,10 @@ export default function TabLayout() {
       >
         <Animated.View style={{ flex: 1, transform: [{ translateX: clampedTranslateX }] }}>
           <Tabs
-            sceneContainerStyle={{
-              paddingBottom: isStandard ? 0 : (showLabels ? 140 : 130),
-            }}
             screenOptions={{
+              sceneStyle: {
+                paddingBottom: isStandard ? 0 : (showLabels ? 140 : 130),
+              },
               headerShown: false,
               tabBarStyle: dynamicTabBarStyle,
               tabBarShowLabel: showLabels,

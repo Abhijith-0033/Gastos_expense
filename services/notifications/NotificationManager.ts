@@ -12,7 +12,6 @@ export const NOTIFICATION_IDS = {
   DAILY_EXPENSE_REMINDER: 'daily_expense_reminder',
   DAILY_EXPENSE_REPORT: 'daily_expense_report',
   BILL_PREFIX: 'bill_',
-  SUBSCRIPTION_PREFIX: 'sub_',
   RECURRING_PREFIX: 'recur_',
   DEBT_OVERDUE_PREFIX: 'debt_overdue_',
   DEBT_DUE_SOON_PREFIX: 'debt_due_',
@@ -42,7 +41,6 @@ export const SETTINGS_KEYS = {
   NOTIF_DAILY_REMINDER_TIME: 'notif_daily_reminder_time',
   NOTIF_DAILY_REPORT_TIME: 'notif_daily_report_time',
   NOTIF_UPCOMING_BILLS: 'notif_upcoming_bills',
-  NOTIF_SUBSCRIPTIONS: 'notif_subscriptions',
   NOTIF_RECURRING: 'notif_recurring',
   NOTIF_DEBT_OVERDUE: 'notif_debt_overdue',
   NOTIF_DEBT_REMINDERS: 'notif_debt_reminders',
@@ -56,7 +54,6 @@ export const SETTINGS_KEYS = {
   NOTIF_SCHED_AUTO_CONFIRM: 'notif_sched_auto_confirm',
   NOTIF_SCHED_APPROVAL: 'notif_sched_approval',
   NOTIF_UPCOMING_BILLS_TIME: 'notif_upcoming_bills_time',
-  NOTIF_SUBSCRIPTIONS_TIME: 'notif_subscriptions_time',
   NOTIF_RECURRING_TIME: 'notif_recurring_time',
   NOTIF_DEBT_REMINDERS_TIME: 'notif_debt_reminders_time',
   NOTIF_CHIT_MONTHLY_TIME: 'notif_chit_monthly_time',
@@ -195,7 +192,7 @@ export const setupNotificationChannels = async (): Promise<void> => {
       });
 
       await Notifications.setNotificationChannelAsync('growth-nudges', {
-        name: 'Premium & Growth Tips',
+        name: 'App & Feature Tips',
         importance: Notifications.AndroidImportance.DEFAULT,
         vibrationPattern: [0, 200],
         lightColor: '#6366F1',
@@ -1265,15 +1262,6 @@ export const cancelBudgetNotifications = async (budgetId: number): Promise<void>
 
 export const migrateExistingNotifications = async (): Promise<void> => {
   try {
-    // Import existing notification services and migrate their functionality
-    const { scheduleRenewalReminder } = await import('../subscriptions');
-    const { getSubscriptions } = await import('../subscriptions');
-    
-    const subscriptions = await getSubscriptions();
-    for (const sub of subscriptions) {
-      await scheduleRenewalReminder(sub);
-    }
-
     // Schedule existing payment notifications
     const db = getDatabase();
     if (db) {
@@ -1334,6 +1322,19 @@ export const rescheduleAll = async (): Promise<void> => {
       const emiRecords = await db.getAllAsync<{ id: number }>('SELECT id FROM emi_records WHERE status = "active"');
       for (const emi of emiRecords) {
         await scheduleEMINotifications(emi.id);
+      }
+
+      // Reschedule Scheduled Expense weekly notifications
+      try {
+        const scheduledExpenses = await db.getAllAsync<any>(
+          'SELECT * FROM scheduled_expenses WHERE is_active = 1 AND status = "active"'
+        );
+        const { scheduleNotificationsForExpense } = await import('../../src/scheduled/ScheduledExpenseEngine');
+        for (const se of scheduledExpenses) {
+          await scheduleNotificationsForExpense(se);
+        }
+      } catch (e) {
+        console.warn('Failed to reschedule scheduled expenses:', e);
       }
     }
 

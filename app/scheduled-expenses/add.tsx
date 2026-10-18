@@ -34,7 +34,6 @@ export default function AddEditScheduledExpense() {
   const [time, setTime] = useState(new Date());
   const [autoCreate, setAutoCreate] = useState(false);
   const [isActive, setIsActive] = useState(true);
-
   // Meta State
   const [accounts, setAccounts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -51,8 +50,6 @@ export default function AddEditScheduledExpense() {
   useEffect(() => {
     loadMeta();
   }, []);
-
-  const isFreeUser = false;
 
   const loadMeta = async () => {
     try {
@@ -247,21 +244,17 @@ export default function AddEditScheduledExpense() {
         <View style={styles.formGroup}>
           <Text style={styles.label}>Account *</Text>
           <TouchableOpacity 
-            style={[styles.pickerTrigger, isFreeUser && styles.disabledPicker]} 
-            onPress={() => !isFreeUser && setShowAccountModal(true)}
-            disabled={isFreeUser}
+            style={styles.pickerTrigger} 
+            onPress={() => setShowAccountModal(true)}
           >
-            <View style={[styles.pickerIconContainer, isFreeUser && { opacity: 0.5 }]}>
+            <View style={styles.pickerIconContainer}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.primary[500] }} />
             </View>
-            <Text style={[styles.pickerText, isFreeUser && { color: Colors.gray[500] }]}>
+            <Text style={styles.pickerText}>
               {selectedAccount ? selectedAccount.name : 'Select Account'}
             </Text>
-            {!isFreeUser && <ChevronDown size={18} color={Colors.gray[400]} />}
+            <ChevronDown size={18} color={Colors.gray[400]} />
           </TouchableOpacity>
-          {isFreeUser && (
-            <Text style={styles.freeUserWarning}>Free accounts are locked to the default account. Upgrade to Premium for multi-account management.</Text>
-          )}
         </View>
 
         {/* Schedule Days */}
@@ -480,10 +473,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.gray[200],
     ...Layout.shadows.sm
   },
-  disabledPicker: {
-    backgroundColor: Colors.gray[100],
-    borderColor: Colors.gray[200]
-  },
   pickerText: {
     flex: 1,
     fontSize: 16,
@@ -498,13 +487,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12
-  },
-  freeUserWarning: {
-    fontSize: 11,
-    color: Colors.primary[600],
-    fontFamily: Typography.family.medium,
-    marginTop: 6,
-    lineHeight: 16
   },
   daysContainer: {
     flexDirection: 'row',

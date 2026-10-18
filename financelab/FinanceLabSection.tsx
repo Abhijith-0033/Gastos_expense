@@ -139,16 +139,6 @@ const METRIC_CONFIGS: MetricConfig[] = [
             d.progressToFreedom < 1   ? '#12B76A' : '#6941C6',
     },
     {
-        key: 'subscriptionBurden',
-        icon: '📱',
-        title: 'Subscription Burden',
-        accentColor: Colors.primary[700],
-        getDisplayValue: (d) => formatCurrency(d.monthlySubCost),
-        getSubtitle: (d) => `${d.burdenPct}% of income`,
-        getStatus: (d) => d.status,
-        getStatusColor: (d) => d.statusColor,
-    },
-    {
         key: 'savingsGoals',
         icon: '🎯',
         title: 'Savings Goals',

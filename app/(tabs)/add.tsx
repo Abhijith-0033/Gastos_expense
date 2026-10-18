@@ -7,7 +7,7 @@ import { useFocusEffect, useRouter , useLocalSearchParams } from 'expo-router';
 import { useApp } from '../../context/AppContext';
 import { addTransaction, addRechargeMeta, CategoryNode } from '../../services/database';
 import { Clock, Calendar as CalendarIcon, Wallet as WalletIcon, Tag as TagIcon, X, ChevronDown, CheckCircle2 , Sparkles } from 'lucide-react-native';
-import { format, addDays } from 'date-fns';
+import { format, addDays, addMonths, addYears } from 'date-fns';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { Colors, Layout, Typography } from '../../constants/Theme';
@@ -19,24 +19,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SuccessAnimation } from '../../components/SuccessAnimation';
 import { parseBankSMS } from '../../services/smsParser';
 import { playIncomeSound, playExpenseSound } from '../../services/SoundService';
-import { addSubscription } from '../../services/subscriptions';
 import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 import { checkDuplicate, getSmartSuggestions, getLastUsedForCategory, SmartSuggestion } from '../../services/duplicateCheck';
-import { DuplicateWarningSheet } from '../../components/DuplicateWarningSheet';
-import { useSubscription } from '../../src/subscription/useSubscription';
 import { safeBack } from '../../utils/navigation';
-import { TransactionForm } from '../../components/transaction/TransactionForm';
-
-
+import { TransactionForm, RecurrencePeriodType, RecurrenceUnitType } from '../../components/transaction/TransactionForm';
 
 function AddTransactionContent() {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const params = useLocalSearchParams();
     const { accounts, refreshData, soundEnabled, categories } = useApp();
-    const { isPremium, isTrialActive } = useSubscription();
-    const isFreeUser = !isPremium && !isTrialActive;
 
     const [display, setDisplay] = useState('0');
     const [description, setDescription] = useState('');
@@ -59,6 +52,12 @@ function AddTransactionContent() {
     const [validity, setValidity] = useState(28);
     const [customValidity, setCustomValidity] = useState('');
 
+    // Recurring Expense State
+    const [isRecurring, setIsRecurring] = useState(false);
+    const [recurrencePeriod, setRecurrencePeriod] = useState<RecurrencePeriodType>('monthly');
+    const [customRecurrenceValue, setCustomRecurrenceValue] = useState<string>('15');
+    const [customRecurrenceUnit, setCustomRecurrenceUnit] = useState<RecurrenceUnitType>('days');
+
     const [_showValidityPicker, _setShowValidityPicker] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
     const [showSMSModal, setShowSMSModal] = useState(false);
@@ -78,13 +77,9 @@ function AddTransactionContent() {
     // Initial Account Setup
     useEffect(() => {
         if (accounts.length > 0 && !selectedAccount) {
-            if (isFreeUser) {
-                setSelectedAccount(accounts[0]);
-            } else {
-                setSelectedAccount(null); // Explicit text "Select Account"
-            }
+            setSelectedAccount(null); // Explicit text "Select Account"
         }
-    }, [accounts, selectedAccount, isFreeUser]);
+    }, [accounts, selectedAccount]);
 
     // Smart Suggestions for Amount
     useEffect(() => {
@@ -169,6 +164,12 @@ function AddTransactionContent() {
                     );
                     if (log) {
                         setDisplay(log.amount.toString());
+                        if (log.scheduled_date) {
+                            const parts = log.scheduled_date.split('-').map(Number);
+                            if (parts.length === 3) {
+                                setDate(new Date(parts[0], parts[1] - 1, parts[2]));
+                            }
+                        }
                         const se = await db.getFirstAsync<any>(`
                             SELECT se.*, c.name as category_name, cs.name as subcategory_name
                             FROM scheduled_expenses se
@@ -213,6 +214,10 @@ function AddTransactionContent() {
             setIsRecharge(false);
             setValidity(28);
             setCustomValidity('');
+            setIsRecurring(false);
+            setRecurrencePeriod('monthly');
+            setCustomRecurrenceValue('15');
+            setCustomRecurrenceUnit('days');
             setShowSuccess(false);
         }, [prefill_amount, from_notification])
     );
@@ -347,6 +352,51 @@ function AddTransactionContent() {
                 description
             });
 
+            // Handle Recurring Expense -> Auto add to Upcoming Bills
+            if (isRecurring) {
+                try {
+                    const { addUpcomingBill } = await import('../../services/upcomingBills');
+                    let nextDueDate = new Date(date);
+                    let recurrenceLabel: string = recurrencePeriod;
+
+                    if (recurrencePeriod === 'weekly') {
+                        nextDueDate = addDays(nextDueDate, 7);
+                    } else if (recurrencePeriod === 'yearly') {
+                        nextDueDate = addYears(nextDueDate, 1);
+                    } else if (recurrencePeriod === 'custom') {
+                        const count = parseInt(customRecurrenceValue, 10) || 1;
+                        if (customRecurrenceUnit === 'days') {
+                            nextDueDate = addDays(nextDueDate, count);
+                            recurrenceLabel = `Every ${count} ${count === 1 ? 'day' : 'days'}`;
+                        } else if (customRecurrenceUnit === 'weeks') {
+                            nextDueDate = addDays(nextDueDate, count * 7);
+                            recurrenceLabel = `Every ${count} ${count === 1 ? 'week' : 'weeks'}`;
+                        } else {
+                            nextDueDate = addMonths(nextDueDate, count);
+                            recurrenceLabel = `Every ${count} ${count === 1 ? 'month' : 'months'}`;
+                        }
+                    } else {
+                        nextDueDate = addMonths(nextDueDate, 1);
+                    }
+
+                    const billName = description?.trim() || (category ? (subcategory ? `${category} - ${subcategory}` : category) : 'Recurring Expense');
+
+                    await addUpcomingBill({
+                        name: billName,
+                        amount: finalAmount,
+                        category: category || 'Bills',
+                        due_date: format(nextDueDate, 'yyyy-MM-dd'),
+                        recurrence: recurrenceLabel,
+                        account_id: selectedAccount ? selectedAccount.id : null,
+                        notes: description ? `Auto-created recurring bill from expense: ${description}` : `Recurring expense (${recurrenceLabel})`,
+                        icon: '🔁',
+                        color: '#2563EB',
+                    });
+                } catch (err) {
+                    console.error('Failed to auto-add upcoming bill for recurring expense:', err);
+                }
+            }
+
             // Handle Recharge Meta
             if (isRecharge) {
                 const days = validity === 0 ? parseInt(customValidity || '0') : validity;
@@ -373,52 +423,13 @@ function AddTransactionContent() {
                         reminder_date: reminderDate.toISOString(),
                         notification_id: 'MULTI_TIER_MANAGED'
                     });
-
-                    // Auto-add to subscriptions
-                    let billing_cycle = 'monthly';
-                    if (days >= 80) billing_cycle = 'quarterly';
-                    if (days >= 360) billing_cycle = 'yearly';
-
-                    await addSubscription({
-                        name: description || subcategory || category || 'Recurring Expense',
-                        amount: finalAmount,
-                        billing_cycle: billing_cycle as any,
-                        next_renewal_date: expiryDate.toISOString().split('T')[0],
-                        category: category,
-                        account_id: selectedAccount.id,
-                        icon: '🔄',
-                        color: Colors.danger[500],
-                        is_active: 1,
-                        notes: 'Auto-added from new transaction'
-                    });
                 }
-            }
-
-            // Auto-add to subscriptions when category is "Subscription"
-            if (category === 'Subscription' && !isRecharge) {
-                const nextRenewal = addDays(date, 30); // Default monthly cycle
-                await addSubscription({
-                    name: description || subcategory || 'Subscription',
-                    amount: finalAmount,
-                    billing_cycle: 'monthly',
-                    next_renewal_date: nextRenewal.toISOString().split('T')[0],
-                    category: 'Subscription',
-                    sub_category: subcategory || undefined,
-                    account_id: selectedAccount.id,
-                    icon: '📦',
-                    color: '#7C3AED',
-                    is_active: 1,
-                    notes: `Auto-added from expense • ${subcategory || 'General'}`,
-                });
             }
 
             // Handle Mark as Paid from notification
             if (params.from_notification === 'mark_paid' && params.item_id) {
                 const itemId = parseInt(params.item_id as string);
-                if (params.item_type === 'subscription') {
-                    const { advanceRenewalDate } = await import('../../services/subscriptions');
-                    await advanceRenewalDate(itemId);
-                } else if (params.item_type === 'recharge') {
+                if (params.item_type === 'recharge') {
                     // Clean up the old recharge_meta since the user just saved a new entry for it
                     const { deleteRechargeMeta } = await import('../../services/database');
                     const { cancelPaymentNotifications } = await import('../../services/paymentNotifications');
@@ -485,12 +496,6 @@ function AddTransactionContent() {
     };
 
     const cycleAccount = () => {
-        if (isFreeUser) {
-            if (accounts.length > 0) {
-                setSelectedAccount(accounts[0]);
-            }
-            return;
-        }
         if (accounts.length > 1) {
             const idx = accounts.findIndex(a => a.id === selectedAccount?.id);
             const next = accounts[(idx + 1) % accounts.length];
@@ -538,6 +543,23 @@ function AddTransactionContent() {
             setSubcategory={setSubcategory}
             date={date}
             setDate={setDate}
+            isRecurring={isRecurring}
+            setIsRecurring={setIsRecurring}
+            recurrencePeriod={recurrencePeriod}
+            setRecurrencePeriod={setRecurrencePeriod}
+            customRecurrenceValue={customRecurrenceValue}
+            setCustomRecurrenceValue={setCustomRecurrenceValue}
+            customRecurrenceUnit={customRecurrenceUnit}
+            setCustomRecurrenceUnit={setCustomRecurrenceUnit}
+            suggestions={suggestions}
+            onSelectSuggestion={(sug) => {
+                if (sug.category) setCategory(sug.category);
+                if (sug.subcategory) setSubcategory(sug.subcategory);
+                if (sug.accountId && accounts.length > 0) {
+                    const matchedAcc = accounts.find((a: any) => a.id === sug.accountId);
+                    if (matchedAcc) setSelectedAccount(matchedAcc);
+                }
+            }}
             errors={errors}
             onSave={handleSave}
             onClose={() => safeBack(router)}

@@ -2,12 +2,7 @@ import { getDatabase, initDatabase, Transaction } from './database';
 import { _startOfMonth, format } from 'date-fns';
 
 const ensureDb = async () => {
-    const db = getDatabase();
-    if (!db) {
-        await initDatabase();
-        return getDatabase();
-    }
-    return db;
+    return await initDatabase();
 };
 
 export async function getCategoryTransactions(category: string, startDate: Date, endDate: Date): Promise<Transaction[]> {
@@ -47,10 +42,11 @@ export async function getCategoryMonthlyTotals(category: string, startDate: Date
 export async function getCategoryStats(category: string) {
     const db = await ensureDb();
     if (!db) {
-        return { totalAllTime: 0, totalThisMonth: 0, monthlyAvg: 0, highestMonth: { month: '', total: 0 }, avgPerTx: 0, freqThisMonth: 0 };
+        return { totalAllTime: 0, totalThisMonth: 0, totalThisYear: 0, monthlyAvg: 0, highestMonth: { month: '', total: 0 }, avgPerTx: 0, freqThisMonth: 0 };
     }
 
     const thisMonthPrefix = format(new Date(), 'yyyy-MM');
+    const thisYearPrefix = format(new Date(), 'yyyy');
 
     try {
         // All time stats
@@ -65,6 +61,11 @@ export async function getCategoryStats(category: string) {
         const thisMonthRes = await db.getFirstAsync<{ total: number, count: number }>(thisMonthQuery, [category, thisMonthPrefix]);
         const totalThisMonth = thisMonthRes?.total || 0;
         const freqThisMonth = thisMonthRes?.count || 0;
+
+        // This year stats
+        const thisYearQuery = `SELECT SUM(amount) as total FROM transactions WHERE category = ? AND substr(date, 1, 4) = ?`;
+        const thisYearRes = await db.getFirstAsync<{ total: number }>(thisYearQuery, [category, thisYearPrefix]);
+        const totalThisYear = thisYearRes?.total || 0;
 
         // Monthly grouping for Avg and Highest
         const monthlyQuery = `
@@ -90,6 +91,7 @@ export async function getCategoryStats(category: string) {
         return {
             totalAllTime,
             totalThisMonth,
+            totalThisYear,
             monthlyAvg,
             highestMonth,
             avgPerTx,
@@ -97,7 +99,7 @@ export async function getCategoryStats(category: string) {
         };
     } catch (e) {
         console.error("Failed to get category stats", e);
-        return { totalAllTime: 0, totalThisMonth: 0, monthlyAvg: 0, highestMonth: { month: '', total: 0 }, avgPerTx: 0, freqThisMonth: 0 };
+        return { totalAllTime: 0, totalThisMonth: 0, totalThisYear: 0, monthlyAvg: 0, highestMonth: { month: '', total: 0 }, avgPerTx: 0, freqThisMonth: 0 };
     }
 }
 
@@ -106,20 +108,22 @@ export async function getSubcategoryBreakdown(category: string) {
     if (!db) return [];
 
     const thisMonthPrefix = format(new Date(), 'yyyy-MM');
+    const thisYearPrefix = format(new Date(), 'yyyy');
 
     const query = `
         SELECT 
             subcategory as name, 
+            SUM(CASE WHEN substr(date, 1, 4) = ? THEN amount ELSE 0 END) as yearTotal,
             SUM(amount) as grandTotal,
             SUM(CASE WHEN substr(date, 1, 7) = ? THEN amount ELSE 0 END) as monthlyTotal
         FROM transactions 
         WHERE category = ?
         GROUP BY subcategory
-        ORDER BY grandTotal DESC
+        ORDER BY yearTotal DESC
     `;
     
     try {
-        return await db.getAllAsync<{ name: string, grandTotal: number, monthlyTotal: number }>(query, [thisMonthPrefix, category]);
+        return await db.getAllAsync<{ name: string, yearTotal: number, grandTotal: number, monthlyTotal: number }>(query, [thisYearPrefix, thisMonthPrefix, category]);
     } catch (e) {
         console.error("Failed to get subcategory breakdown", e);
         return [];

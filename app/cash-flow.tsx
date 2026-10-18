@@ -155,14 +155,13 @@ export default function CashFlowScreen() {
                             selectedDay.events.map((event, i) => (
                                 <Card key={i} style={styles.eventCard}>
                                     <View style={[styles.eventIcon, {backgroundColor: event.type === 'income' ? Colors.success[50] : Colors.danger[50]}]}>
-                                        {event.source === 'subscription' ? <RefreshCw size={20} color={Colors.danger[600]} /> :
-                                         event.source === 'scheduled' ? <CalendarClock size={20} color={Colors.danger[600]} /> :
+                                        {event.source === 'scheduled' ? <CalendarClock size={20} color={Colors.danger[600]} /> :
                                          event.type === 'income' ? <TrendingUp size={20} color={Colors.success[600]} /> :
                                          <TrendingDown size={20} color={Colors.danger[600]} />}
                                     </View>
                                     <View style={styles.eventInfo}>
                                         <Text style={styles.eventName}>{event.description}</Text>
-                                        <Text style={styles.eventSource}>{event.source === 'predicted' ? 'Predicted from history' : event.source === 'scheduled' ? 'Scheduled bill' : 'Subscription'}</Text>
+                                        <Text style={styles.eventSource}>{event.source === 'predicted' ? 'Predicted from history' : event.source === 'scheduled' ? 'Scheduled bill' : 'Recurring bill'}</Text>
                                     </View>
                                     <Text style={[styles.eventAmount, {color: event.type === 'income' ? Colors.success[600] : Colors.gray[900]}]}>
                                         {event.type === 'income' ? '+' : '-'}{formatCurrency(event.amount)}

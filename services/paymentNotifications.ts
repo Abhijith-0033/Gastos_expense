@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface PaymentItem {
   id: number;
-  type: 'subscription' | 'recharge' | 'bill';
+  type: 'recharge' | 'bill';
   name: string;
   amount: number;
   dueDate: string; // ISO date string YYYY-MM-DD
@@ -27,10 +27,6 @@ export const schedulePaymentNotifications = async (item: PaymentItem): Promise<v
   let settingKey = '';
   let timeKey = '';
   switch (item.type) {
-    case 'subscription':
-      settingKey = SETTINGS_KEYS.NOTIF_SUBSCRIPTIONS;
-      timeKey = SETTINGS_KEYS.NOTIF_SUBSCRIPTIONS_TIME;
-      break;
     case 'bill':
       settingKey = SETTINGS_KEYS.NOTIF_UPCOMING_BILLS;
       timeKey = SETTINGS_KEYS.NOTIF_UPCOMING_BILLS_TIME;

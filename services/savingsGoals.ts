@@ -3,12 +3,7 @@ import { differenceInWeeks } from 'date-fns';
 export { SavingsGoal, SavingsContribution };
 
 const ensureDb = async () => {
-    const db = getDatabase();
-    if (!db) {
-        await initDatabase();
-        return getDatabase();
-    }
-    return db;
+    return await initDatabase();
 };
 
 export const addGoal = async (name: string, targetAmount: number, deadline: string, linkedAccountId: number | null, icon: string = '🎯', color: string = '#6941C6') => {

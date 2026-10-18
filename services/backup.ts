@@ -14,8 +14,7 @@ import {
     DebtHistory,
     RechargeMeta,
     SavingsGoal,
-    SavingsContribution,
-    Subscription
+    SavingsContribution
 } from './database';
 import { ExpenseBook, BookItem } from './books';
 import { BillGroup, BillGroupMember, BillExpense, BillExpenseSplit } from './billSplitter';
@@ -48,7 +47,6 @@ interface BackupData {
         rechargeMeta: RechargeMeta[];
         savingsGoals: SavingsGoal[];
         savingsContributions: SavingsContribution[];
-        subscriptions: Subscription[];
         // New tables
         debtRecords: any[];
         debtRepayments: any[];
@@ -214,30 +212,7 @@ const SavingsContributionSchema = z.object({
     created_at: z.union([z.number(), z.string()]).nullish().transform(val => typeof val === 'number' ? val : (Date.parse(val || '') || Date.now())),
 });
 
-const SubscriptionSchema = z.object({
-    id: z.number(),
-    name: z.string(),
-    amount: z.number(),
-    billing_cycle: z.enum(['monthly', 'quarterly', 'yearly', 'custom'] as const),
-    next_renewal_date: z.string(),
-    category: z.string(),
-    account_id: z.number().nullish().transform(val => val ?? null),
-    icon: z.string().nullish().transform(val => val ?? '📦'),
-    color: z.string().nullish().transform(val => val ?? '#7C3AED'),
-    is_active: z.number(),
-    reminder_notification_id: z.string().nullish().transform(val => val ?? ''),
-    notes: z.string().nullish().transform(val => val ?? ''),
-    created_at: z.union([z.number(), z.string()]).nullish().transform(val => typeof val === 'number' ? val : (Date.parse(val || '') || Date.now())),
-    last_updated: z.union([z.number(), z.string()]).nullish().transform(val => typeof val === 'number' ? val : (Date.parse(val || '') || Date.now())),
-    custom_interval_value: z.number().nullish().transform(val => val ?? undefined),
-    custom_interval_unit: z.enum(['days', 'weeks', 'months'] as const).nullish().transform(val => val ?? undefined),
-    website: z.string().nullish().transform(val => val ?? undefined),
-    auto_renew: z.number().nullish().transform(val => val ?? undefined),
-    payment_method: z.string().nullish().transform(val => val ?? undefined),
-    sub_category: z.string().nullish().transform(val => val ?? undefined),
-    reminder_days_before: z.number().nullish().transform(val => val ?? undefined),
-    status: z.enum(['active', 'paused', 'cancelled'] as const).nullish().transform(val => val ?? undefined),
-});
+
 
 const DebtRecordSchema = z.object({
     id: z.number(),
@@ -415,7 +390,7 @@ const BackupDataSchema = z.object({
         rechargeMeta: z.array(RechargeMetaSchema).optional().default([]),
         savingsGoals: z.array(SavingsGoalSchema).optional().default([]),
         savingsContributions: z.array(SavingsContributionSchema).optional().default([]),
-        subscriptions: z.array(SubscriptionSchema).optional().default([]),
+        subscriptions: z.any().optional(),
         debtRecords: z.array(DebtRecordSchema).optional().default([]),
         debtRepayments: z.array(DebtRepaymentSchema).optional().default([]),
         chitFunds: z.array(ChitFundSchema).optional().default([]),
@@ -460,7 +435,6 @@ export const exportData = async () => {
             rechargeMeta,
             savingsGoals,
             savingsContributions,
-            subscriptions,
             debtRecords,
             debtRepayments,
             chitFunds,
@@ -489,7 +463,6 @@ export const exportData = async () => {
             db.getAllAsync<RechargeMeta>('SELECT * FROM recharge_meta'),
             db.getAllAsync<SavingsGoal>('SELECT * FROM savings_goals'),
             db.getAllAsync<SavingsContribution>('SELECT * FROM savings_contributions'),
-            db.getAllAsync<Subscription>('SELECT * FROM subscriptions'),
             db.getAllAsync<any>('SELECT * FROM debt_records'),
             db.getAllAsync<any>('SELECT * FROM debt_repayments'),
             db.getAllAsync<any>('SELECT * FROM chit_funds'),
@@ -529,7 +502,6 @@ export const exportData = async () => {
                 rechargeMeta,
                 savingsGoals,
                 savingsContributions,
-                subscriptions,
                 debtRecords,
                 debtRepayments,
                 chitFunds,
@@ -667,7 +639,7 @@ export const restoreData = async () => {
         // 5. Validate with Zod Schema
         const validation = BackupDataSchema.safeParse(parsedJson);
         if (!validation.success) {
-            const zodErrors = validation.error?.issues ?? validation.error?.errors ?? [];
+            const zodErrors = validation.error?.issues ?? [];
             const errorDetails = zodErrors
                 .slice(0, 3)
                 .map((e: any) => `• ${(e.path ?? []).join('.')}: ${e.message ?? 'Invalid value'}`)
@@ -749,7 +721,6 @@ const performRestore = async (data: BackupData['data']) => {
             await db.runAsync('DELETE FROM chit_funds');
             await db.runAsync('DELETE FROM debt_repayments');
             await db.runAsync('DELETE FROM debt_records');
-            await db.runAsync('DELETE FROM subscriptions');
             await db.runAsync('DELETE FROM notification_schedules');
             await db.runAsync('DELETE FROM daily_report_cache');
             await db.runAsync('DELETE FROM transactions');
@@ -923,14 +894,7 @@ const performRestore = async (data: BackupData['data']) => {
                 }
             }
 
-            if (data.subscriptions) {
-                for (const s of data.subscriptions) {
-                    await db.runAsync(
-                        'INSERT INTO subscriptions (id, name, amount, billing_cycle, next_renewal_date, category, account_id, icon, color, is_active, reminder_notification_id, notes, created_at, last_updated, custom_interval_value, custom_interval_unit, website, auto_renew, payment_method, sub_category, reminder_days_before, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                        [s.id, s.name, s.amount, s.billing_cycle, s.next_renewal_date, s.category, s.account_id, s.icon, s.color, s.is_active, s.reminder_notification_id, s.notes, s.created_at, s.last_updated, s.custom_interval_value ?? null, s.custom_interval_unit ?? null, s.website ?? null, s.auto_renew ?? 1, s.payment_method ?? null, s.sub_category ?? null, s.reminder_days_before ?? 3, s.status ?? 'active']
-                    );
-                }
-            }
+
 
             // --- New Modules Restore ---
 

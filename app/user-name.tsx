@@ -9,8 +9,7 @@
  *   1. User types their name in the animated input
  *   2. Taps "Create My Certificate" button
  *   3. Name + cert number saved (SQLite + AsyncStorage)
- *   4. RevenueCat attributes synced (non-blocking)
- *   5. Navigate to /certificate?isFirstTime=true&userName=...
+ *   4. Navigate to /certificate?isFirstTime=true&userName=...
  *
  * Or:
  *   User taps "Skip for now" → saved as 'Anonymous User',
@@ -103,20 +102,6 @@ export default function UserNameScreen() {
     outputRange: [1.5, 2],
   });
 
-  // ── Sync RevenueCat attributes (non-blocking) ──
-  const syncRevenueCatAttributes = useCallback(
-    async () => {
-      try {
-        const { syncUserAttributes } = await import('../services/revenueCatSync');
-        await syncUserAttributes();
-      } catch (e) {
-        // Never block user flow for analytics
-        console.warn('RevenueCat attribute sync failed:', e);
-      }
-    },
-    []
-  );
-
   // ── Main action: save name + navigate to certificate ──
   const handleContinue = useCallback(async () => {
     const trimmed = name.trim();
@@ -136,10 +121,7 @@ export default function UserNameScreen() {
       // 2. Generate and save certificate number
       const certNumber = await generateAndSaveCertificateNumber();
 
-      // 3. Sync RevenueCat (non-blocking — fire and forget)
-      syncRevenueCatAttributes();
-
-      // 4. Navigate to CertificateScreen (first time mode)
+      // 3. Navigate to CertificateScreen (first time mode)
       router.replace({
         pathname: '/certificate' as any,
         params: {
@@ -154,7 +136,7 @@ export default function UserNameScreen() {
     } finally {
       setLoading(false);
     }
-  }, [name, loading, router, syncRevenueCatAttributes]);
+  }, [name, loading, router]);
 
   // ── Skip: save anonymous, generate cert, go to dashboard ──
   const handleSkip = useCallback(async () => {
@@ -163,8 +145,6 @@ export default function UserNameScreen() {
     try {
       await saveUserName('Anonymous User');
       await generateAndSaveCertificateNumber();
-      // Sync RevenueCat attributes for skipped/anonymous user
-      syncRevenueCatAttributes();
       // Navigate to main dashboard (do NOT show certificate)
       router.replace('/(tabs)');
     } catch (err) {
@@ -173,7 +153,7 @@ export default function UserNameScreen() {
     } finally {
       setLoading(false);
     }
-  }, [loading, router, syncRevenueCatAttributes]);
+  }, [loading, router]);
 
   const showCharCount = name.length > 0;
 

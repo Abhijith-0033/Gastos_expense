@@ -10,13 +10,13 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.gastos.expensetracker",
+      "bundleIdentifier": "com.expensetracker.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.gastos.expensetracker",
+      "package": "com.expensetracker.app",
       "versionCode": 49,
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",

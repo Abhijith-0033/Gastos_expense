@@ -14,18 +14,10 @@ import { TransactionList } from '../components/TransactionList';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-import { SubscriptionGate } from '../src/subscription/SubscriptionGate';
+type Period = string;
 
 export default function CategoryDetailScreen() {
-  return (
-    <SubscriptionGate
-      feature="category_detail"
-      title="Category Insights is Premium"
-      description="View subcategory breakdowns, essential vs non-essential classification, and spending trends."
-    >
-      <CategoryDetailContent />
-    </SubscriptionGate>
-  );
+  return <CategoryDetailContent />;
 }
 
 function CategoryDetailContent() {
@@ -212,8 +204,8 @@ function CategoryDetailContent() {
                                     </View>
                                     <View style={styles.heroStatDivider} />
                                     <View style={styles.heroStat}>
-                                        <Text style={styles.heroStatLabel}>Grand Total</Text>
-                                        <Text style={styles.heroStatValue}>{formatCurrency(stats.totalAllTime)}</Text>
+                                        <Text style={styles.heroStatLabel}>This Year</Text>
+                                        <Text style={styles.heroStatValue}>{formatCurrency(stats.totalThisYear ?? 0)}</Text>
                                     </View>
                                 </View>
                             </View>
@@ -304,7 +296,8 @@ function CategoryDetailContent() {
                                                 <Text style={styles.subMonthlyLabel}>This Month</Text>
                                             </View>
                                             <View style={styles.subRight}>
-                                                <Text style={styles.subGrandTotal}>{formatCurrency(sub.grandTotal)}</Text>
+                                                <Text style={styles.subGrandTotal}>{formatCurrency(sub.yearTotal ?? sub.grandTotal ?? 0)}</Text>
+                                                <Text style={[styles.subMonthlyLabel, { fontSize: 10, color: Colors.gray[400] }]}>Year Total</Text>
                                                 <Text style={styles.subMonthlyTotal}>{formatCurrency(sub.monthlyTotal)}</Text>
                                             </View>
                                         </View>

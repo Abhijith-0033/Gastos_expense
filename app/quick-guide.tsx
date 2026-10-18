@@ -14,15 +14,11 @@ import { Colors, Typography, Layout } from '../constants/Theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getUserDisplayName, getCertificateNumber } from '../services/onboardingState';
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
 
 interface GuideSection {
   id: string;
   title: string;
   icon: React.ReactNode;
-  isPremium: boolean;
   tagline: string;
   content: string[];
   steps?: string[];
@@ -36,7 +32,6 @@ export default function QuickGuideScreen() {
   const [certUserName, setCertUserName] = useState<string>('');
   const [certNumber, setCertNumber] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'all' | 'free' | 'premium'>('all');
 
   useEffect(() => {
     let cancelled = false;
@@ -67,7 +62,6 @@ export default function QuickGuideScreen() {
       id: 'getting-started',
       title: 'Getting Started & Daily Tracking',
       icon: <Wallet size={20} color="#2563EB" />,
-      isPremium: false,
       tagline: 'Log transactions, manage accounts, and monitor your Net Worth.',
       content: [
         'Gastos is your single command center for tracking every rupee across all accounts, wallets, and cash pools.',
@@ -88,7 +82,6 @@ export default function QuickGuideScreen() {
       id: 'accounts',
       title: 'Account Management',
       icon: <Wallet size={20} color={Colors.primary[600]} />,
-      isPremium: false,
       tagline: 'Keep track of Cash, Bank Accounts, Credit Cards, and UPI Wallets.',
       content: [
         'Gastos lets you organize your money into distinct accounts matching your real-life financial setup.',
@@ -109,7 +102,6 @@ export default function QuickGuideScreen() {
       id: 'categories',
       title: 'Custom Categories & Subcategories',
       icon: <Tag size={20} color="#7C3AED" />,
-      isPremium: false,
       tagline: 'Personalize categories to match your exact spending habits.',
       content: [
         'Organize your expenses with hierarchical Parent Categories and Subcategories for micro-level clarity.'
@@ -128,7 +120,6 @@ export default function QuickGuideScreen() {
       id: 'budgets',
       title: 'Category Budgets',
       icon: <Target size={20} color="#059669" />,
-      isPremium: false,
       tagline: 'Set monthly spending limits and get visual warnings before overspending.',
       content: [
         'Budgets help you enforce financial discipline by capping your monthly expenditure per category.'
@@ -150,7 +141,6 @@ export default function QuickGuideScreen() {
       id: 'upcoming-bills',
       title: 'Upcoming Bills Manager',
       icon: <Calendar size={20} color={Colors.primary[600]} />,
-      isPremium: true,
       tagline: 'Never miss utility bills, rent, or credit card dues.',
       content: [
         'The Bills Manager keeps an automated schedule of all fixed bills with proactive notification reminders.'
@@ -169,8 +159,7 @@ export default function QuickGuideScreen() {
       id: 'scheduled-expenses',
       title: 'Scheduled Expenses & Auto-Run',
       icon: <Clock size={20} color="#7C3AED" />,
-      isPremium: true,
-      tagline: 'Automate fixed recurring payments like Rent, SIPs, and Subscriptions.',
+      tagline: 'Automate fixed recurring payments like Rent, SIPs, and Bills.',
       content: [
         'Scheduled Expenses allow Gastos to automatically log transactions in the background when the scheduled date arrives.'
       ],
@@ -189,7 +178,6 @@ export default function QuickGuideScreen() {
       id: 'sinking-funds',
       title: 'Sinking Funds',
       icon: <PiggyBank size={20} color="#14B8A6" />,
-      isPremium: true,
       tagline: 'Save gradually for predictable big future expenses.',
       content: [
         'A Sinking Fund helps you accumulate money over time for large upcoming costs (e.g., Annual Car Insurance, Festival Shopping, Holiday Trips) without taking a lump-sum hit.'
@@ -208,7 +196,6 @@ export default function QuickGuideScreen() {
       id: 'future-calendar',
       title: 'Future Cash Flow Forecast',
       icon: <Sparkles size={20} color="#0BA5EC" />,
-      isPremium: true,
       tagline: 'Project your running balance 30 days into the future.',
       content: [
         'The Future Forecast engine uses predictive algorithms to plot your future daily balance based on scheduled transactions, upcoming bills, and historical spending velocity.'
@@ -227,7 +214,6 @@ export default function QuickGuideScreen() {
       id: 'tax-planner',
       title: 'Tax Planner & 80C Calculator',
       icon: <FileText size={20} color="#059669" />,
-      isPremium: true,
       tagline: 'Estimate annual income tax under Old vs. New Regime and maximize deductions.',
       content: [
         'Compare income tax liabilities and track Section 80C, 80D, and HRA tax savings in real time.'
@@ -246,7 +232,6 @@ export default function QuickGuideScreen() {
       id: 'telegram-bot',
       title: 'Telegram AI Bot Integration',
       icon: <Send size={20} color="#0088CC" />,
-      isPremium: false,
       tagline: 'Log transactions on the go using natural language Telegram messages.',
       content: [
         'Our Telegram Bot lets you record expenses without even opening the app. Simply text the bot, and your app syncs instantly.'
@@ -266,7 +251,6 @@ export default function QuickGuideScreen() {
       id: 'debt-tracker',
       title: 'Debt & Credit Tracker (Udhar)',
       icon: <CreditCard size={20} color="#EF4444" />,
-      isPremium: true,
       tagline: 'Track money you owe to others or money others owe you.',
       content: [
         'Keep clear records of personal loans, informal credit with friends, and money borrowed or lent.'
@@ -286,7 +270,6 @@ export default function QuickGuideScreen() {
       id: 'emi-tracker',
       title: 'EMI & Loan Tracker',
       icon: <Calendar size={20} color="#9C27B0" />,
-      isPremium: true,
       tagline: 'Track home loans, car loans, and gadget EMIs with amortization schedules.',
       content: [
         'Manage long-term loans with clear installment breakdown and payoff dates.'
@@ -306,7 +289,6 @@ export default function QuickGuideScreen() {
       id: 'chit-funds',
       title: 'Chit Funds & Kitty Pools',
       icon: <Users size={20} color="#10B981" />,
-      isPremium: true,
       tagline: 'Manage traditional monthly chit fund investments and pot winnings.',
       content: [
         'Track monthly chit contributions, dividend payouts, and pot claims.'
@@ -325,7 +307,6 @@ export default function QuickGuideScreen() {
       id: 'expense-book',
       title: 'Expense Book (Digital Khata)',
       icon: <BookOpen size={20} color={Colors.primary[600]} />,
-      isPremium: false,
       tagline: 'Maintain traditional ledger books for trips, projects, or vendors.',
       content: [
         'Expense Books act as standalone ledgers to keep dedicated track of specific events or vendors separate from your main daily budget.'
@@ -344,7 +325,6 @@ export default function QuickGuideScreen() {
       id: 'bill-splitter',
       title: 'Group Bill Splitter',
       icon: <Users size={20} color="#0088CC" />,
-      isPremium: false,
       tagline: 'Split restaurant bills, rent, and trip expenses with friends.',
       content: [
         'Calculates exact balances for shared group expenses and tells everyone who owes what to whom.'
@@ -360,29 +340,9 @@ export default function QuickGuideScreen() {
       ]
     },
     {
-      id: 'subscriptions',
-      title: 'Subscription Manager',
-      icon: <RefreshCw size={20} color="#0BA5EC" />,
-      isPremium: true,
-      tagline: 'Track Netflix, Spotify, Gym, and SaaS recurring subscriptions.',
-      content: [
-        'Identify forgotten recurring subscriptions and get alerted before automatic renewals.'
-      ],
-      steps: [
-        '1. Open Subscription Manager.',
-        '2. Add Subscription: Enter service name, cost, renewal cycle (Monthly/Yearly), and next billing date.',
-        '3. Renewal Alerts: Gastos alerts you 3 days before a subscription renews so you can cancel unused services.',
-        '4. Total Overview: View your total monthly and annual outlay for all active subscriptions.'
-      ],
-      tips: [
-        'Review your active subscriptions list once a month to prune unused services and save money instantly.'
-      ]
-    },
-    {
       id: 'financial-report',
       title: 'Financial Reports & Analytics',
       icon: <PieChart size={20} color="#059669" />,
-      isPremium: true,
       tagline: 'Deep visual breakdown of spending patterns, trends, and savings rate.',
       content: [
         'Gain complete clarity on where your money goes with multi-period reporting.'
@@ -402,7 +362,6 @@ export default function QuickGuideScreen() {
       id: 'savings-goals',
       title: 'Savings Goals & Milestones',
       icon: <Target size={20} color="#E8917A" />,
-      isPremium: true,
       tagline: 'Set targets for Emergency Funds, Vacations, or Gadgets.',
       content: [
         'Visual milestone tracking to turn long-term financial dreams into achievable monthly targets.'
@@ -421,7 +380,6 @@ export default function QuickGuideScreen() {
       id: 'app-lock',
       title: 'App Security & Biometric Lock',
       icon: <ShieldCheck size={20} color={Colors.gray[800]} />,
-      isPremium: false,
       tagline: 'Protect your financial data with PIN or Fingerprint / Face Unlock.',
       content: [
         'Keep your private financial logs safe from curious eyes.'
@@ -440,7 +398,6 @@ export default function QuickGuideScreen() {
       id: 'cash-flow',
       title: 'Cash Flow Calendar View',
       icon: <CalendarClock size={20} color="#6366F1" />,
-      isPremium: true,
       tagline: 'Calendar-based visual map of daily income and expense activity.',
       content: [
         'A monthly grid showing high-activity spending days at a glance.'
@@ -459,7 +416,6 @@ export default function QuickGuideScreen() {
       id: 'backup-export',
       title: 'Data Backup, CSV Export & Restore',
       icon: <FileSpreadsheet size={20} color="#0284C7" />,
-      isPremium: false,
       tagline: 'Export data to Excel or backup to JSON for device switching.',
       content: [
         'Your financial data is stored 100% locally on your phone. You own your data entirely.'
@@ -477,13 +433,8 @@ export default function QuickGuideScreen() {
   ];
 
   const filteredSections = sections.filter((sec) => {
-    const matchesTab = 
-      activeTab === 'all' ? true :
-      activeTab === 'free' ? !sec.isPremium :
-      sec.isPremium;
-
     const query = searchQuery.toLowerCase().trim();
-    if (!query) return matchesTab;
+    if (!query) return true;
 
     const matchesTitle = sec.title.toLowerCase().includes(query);
     const matchesTagline = sec.tagline.toLowerCase().includes(query);
@@ -491,7 +442,7 @@ export default function QuickGuideScreen() {
     const matchesSteps = sec.steps?.some(s => s.toLowerCase().includes(query));
     const matchesTips = sec.tips?.some(t => t.toLowerCase().includes(query));
 
-    return matchesTab && (matchesTitle || matchesTagline || matchesContent || matchesSteps || matchesTips);
+    return matchesTitle || matchesTagline || matchesContent || matchesSteps || matchesTips;
   });
 
   return (
@@ -562,28 +513,6 @@ export default function QuickGuideScreen() {
           />
         </View>
 
-        {/* Category Tabs */}
-        <View style={styles.tabRow}>
-          <TouchableOpacity 
-            style={[styles.tabPill, activeTab === 'all' && styles.tabPillActive]} 
-            onPress={() => setActiveTab('all')}
-          >
-            <Text style={[styles.tabText, activeTab === 'all' && styles.tabTextActive]}>All ({sections.length})</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.tabPill, activeTab === 'free' && styles.tabPillActive]} 
-            onPress={() => setActiveTab('free')}
-          >
-            <Text style={[styles.tabText, activeTab === 'free' && styles.tabTextActive]}>🟢 Free ({sections.filter(s => !s.isPremium).length})</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.tabPill, activeTab === 'premium' && styles.tabPillActive]} 
-            onPress={() => setActiveTab('premium')}
-          >
-            <Text style={[styles.tabText, activeTab === 'premium' && styles.tabTextActive]}>👑 Premium ({sections.filter(s => s.isPremium).length})</Text>
-          </TouchableOpacity>
-        </View>
-
         {/* Intro Banner */}
         <View style={styles.introCard}>
           <HelpCircle size={28} color={Colors.primary[600]} style={{ marginBottom: 8 }} />
@@ -612,15 +541,7 @@ export default function QuickGuideScreen() {
                   <View style={styles.sectionTitleRow}>
                     <View style={styles.iconContainer}>{section.icon}</View>
                     <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        <Text style={styles.sectionTitleText}>{section.title}</Text>
-                        {section.isPremium && (
-                          <View style={styles.premiumBadge}>
-                            <Sparkles size={8} color="#D97706" style={{ marginRight: 2 }} />
-                            <Text style={styles.premiumBadgeText}>PREMIUM</Text>
-                          </View>
-                        )}
-                      </View>
+                      <Text style={styles.sectionTitleText}>{section.title}</Text>
                       <Text style={styles.sectionTagline} numberOfLines={1}>{section.tagline}</Text>
                     </View>
                   </View>
@@ -829,20 +750,6 @@ const styles = StyleSheet.create({
     fontFamily: Typography.family.regular,
     color: Colors.gray[500],
     marginTop: 2,
-  },
-  premiumBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: Layout.radius.full,
-    marginLeft: 6,
-  },
-  premiumBadgeText: {
-    fontSize: 8,
-    fontFamily: Typography.family.bold,
-    color: '#D97706',
   },
   sectionContent: {
     paddingHorizontal: 16,

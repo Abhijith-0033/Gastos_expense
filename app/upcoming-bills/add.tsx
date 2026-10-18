@@ -28,7 +28,7 @@ export default function AddEditUpcomingBill() {
   const [selectedCategory, setSelectedCategory] = useState('Bills');
   const [selectedAccountId, setSelectedAccountId] = useState<number | null>(null);
   const [dueDate, setDueDate] = useState(new Date());
-  const [recurrence, setRecurrence] = useState<'once' | 'weekly' | 'monthly' | 'yearly'>('once');
+  const [recurrence, setRecurrence] = useState<'once' | 'weekly' | 'monthly' | 'yearly' | string>('once');
   const [icon, setIcon] = useState('📄');
   const [color, setColor] = useState('#2563EB');
   const [notes, setNotes] = useState('');
@@ -225,6 +225,16 @@ export default function AddEditUpcomingBill() {
               </Text>
             </TouchableOpacity>
           ))}
+          {recurrence && !['once', 'weekly', 'monthly', 'yearly'].includes(recurrence) && (
+            <TouchableOpacity
+              style={[styles.recurrenceOption, styles.activeRecurrenceOption]}
+              onPress={() => {}}
+            >
+              <Text style={[styles.recurrenceText, styles.activeRecurrenceText]}>
+                {recurrence.toUpperCase()}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Icon Emoji Picker */}

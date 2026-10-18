@@ -1,12 +1,7 @@
 import { getDatabase, initDatabase, Transaction } from './database';
 
 const ensureDb = async () => {
-    const db = getDatabase();
-    if (!db) {
-        await initDatabase();
-        return getDatabase();
-    }
-    return db;
+    return await initDatabase();
 };
 
 export async function getIncomeBySource(startDate: Date, endDate: Date) {

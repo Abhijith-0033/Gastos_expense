@@ -150,32 +150,6 @@ db.serialize(() => {
         FOREIGN KEY (goal_id) REFERENCES savings_goals(id) ON DELETE CASCADE
       );
 
-      CREATE TABLE IF NOT EXISTS subscriptions (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL,
-        amount REAL NOT NULL,
-        billing_cycle TEXT NOT NULL DEFAULT 'monthly',
-        next_renewal_date TEXT NOT NULL,
-        category TEXT DEFAULT 'Subscriptions',
-        account_id INTEGER,
-        icon TEXT DEFAULT 'dY"',
-        color TEXT DEFAULT '#7C3AED',
-        is_active INTEGER DEFAULT 1,
-        reminder_notification_id TEXT,
-        notes TEXT,
-        created_at INTEGER NOT NULL,
-        last_updated INTEGER NOT NULL,
-        custom_interval_value INTEGER DEFAULT NULL,
-        custom_interval_unit TEXT DEFAULT NULL,
-        website TEXT DEFAULT NULL,
-        auto_renew INTEGER DEFAULT 1,
-        payment_method TEXT DEFAULT NULL,
-        sub_category TEXT DEFAULT NULL,
-        reminder_days_before INTEGER DEFAULT 3,
-        status TEXT DEFAULT 'active',
-        FOREIGN KEY (account_id) REFERENCES accounts(id)
-      );
-
       CREATE TABLE IF NOT EXISTS notification_schedules (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         item_type TEXT NOT NULL,

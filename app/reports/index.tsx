@@ -8,7 +8,6 @@ import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronRight } from 'lucide-react-native';
 import { Colors, Typography, Layout } from '../../constants/Theme';
-import { useSubscription } from '../../src/subscription/useSubscription';
 import {
   getHistoricalHealthScores,
   getMonthlyRange,
@@ -26,9 +25,6 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.62;
 
 export default function ReportsHomeScreen() {
-  const { isPremium, isTrialActive } = useSubscription();
-  const hasFullAccess = isPremium || isTrialActive;
-
   const [loading, setLoading] = useState(true);
   const [todaySummary, setTodaySummary] = useState({ expense: 0, income: 0 });
   const [weekSummary, setWeekSummary] = useState({ expense: 0, income: 0, changeVsLast: 0 });
@@ -82,14 +78,8 @@ export default function ReportsHomeScreen() {
   }, []);
 
   useEffect(() => {
-    if (!hasFullAccess) {
-      router.replace('/paywall');
-      return;
-    }
     loadData();
-  }, []);
-
-  if (!hasFullAccess) return null;
+  }, [loadData]);
 
   if (loading) {
     return (

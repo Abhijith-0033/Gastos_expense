@@ -14,18 +14,11 @@ import { formatCurrency } from '../../utils/currency';
 import { getDatabase , getAllScheduledExpenses, getScheduledExpenseStats, updateScheduledExpense, ScheduledExpenseJoined } from '../../services/database';
 import { scheduleNotificationsForExpense, cancelNotificationsForExpense } from '../../src/scheduled/ScheduledExpenseEngine';
 import { ConfirmActionSheet } from '../../components/ConfirmActionSheet';
-import { SubscriptionGate } from '../../src/subscription/SubscriptionGate';
+
+const DAYS_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export default function ScheduledExpensesIndex() {
-  return (
-    <SubscriptionGate
-      feature="scheduled_expenses"
-      title="Scheduled Expenses is Premium"
-      description="Automate daily, weekly, or monthly expense creation and push approvals with Gastos Premium."
-    >
-      <ScheduledExpensesContent />
-    </SubscriptionGate>
-  );
+  return <ScheduledExpensesContent />;
 }
 
 function ScheduledExpensesContent() {

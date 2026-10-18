@@ -9,19 +9,11 @@ import { formatCurrency } from '../../utils/currency';
 import { Snackbar } from '../../components/Snackbar';
 import { Swipeable } from 'react-native-gesture-handler';
 import { ConfirmActionSheet } from '../../components/ConfirmActionSheet';
-import { SubscriptionGate } from '../../src/subscription/SubscriptionGate';
-
 export default function DebtTrackerScreen() {
-  return (
-    <SubscriptionGate
-      feature="debt_tracker"
-      title="Debt Tracker is Premium"
-      description="Track money you owe or are owed with full interest calculation and repayment history."
-    >
-      <DebtTrackerContent />
-    </SubscriptionGate>
-  );
+  return <DebtTrackerContent />;
 }
+
+type FilterType = string;
 
 function DebtTrackerContent() {
   const router = useRouter();

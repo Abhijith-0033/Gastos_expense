@@ -1,27 +1,29 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { getTransactionsForMonth, getTransactionsForDay, Transaction } from '../../services/database';
+import { getAllUpcomingBills, UpcomingBill } from '../../services/upcomingBills';
 import { ErrorBoundary } from 'react-error-boundary';
 import { TabErrorFallback } from '../../components/ErrorBoundary';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
 import { useApp } from '../../context/AppContext';
+import { useRouter } from 'expo-router';
 import { TransactionList } from '../../components/TransactionList';
 import { HeatmapCalendar } from '../../components/HeatmapCalendar';
-import { format, addMonths, subMonths } from 'date-fns';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, TrendingUp } from 'lucide-react-native';
+import { format, addMonths, subMonths, isSameMonth, startOfMonth } from 'date-fns';
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, TrendingUp, Clock } from 'lucide-react-native';
 import { Colors, Layout, Typography } from '../../constants/Theme';
 import { formatCurrency } from '../../utils/currency';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 function CalendarContent() {
     const _insets = useSafeAreaInsets();
+    const router = useRouter();
     const { dataVersion } = useApp();
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [txsForMonth, setTxsForMonth] = useState<Transaction[]>([]);
     const [txsForSelectedDate, setTxsForSelectedDate] = useState<Transaction[]>([]);
+    const [upcomingBills, setUpcomingBills] = useState<UpcomingBill[]>([]);
 
     useEffect(() => {
         getTransactionsForMonth(currentMonth).then(setTxsForMonth).catch(console.error);
@@ -31,6 +33,15 @@ function CalendarContent() {
         getTransactionsForDay(selectedDate).then(setTxsForSelectedDate).catch(console.error);
     }, [selectedDate, dataVersion]);
 
+    useEffect(() => {
+        getAllUpcomingBills().then(setUpcomingBills).catch(console.error);
+    }, [dataVersion]);
+
+    const selectedDateKey = format(selectedDate, 'yyyy-MM-dd');
+    const billsForSelectedDate = useMemo(() => {
+        return upcomingBills.filter(b => b.due_date === selectedDateKey);
+    }, [upcomingBills, selectedDateKey]);
+
     const dailyIncome = txsForSelectedDate.filter(t => t.type === 'income' || (t.category === 'Income' && !t.type)).reduce((sum, t) => sum + t.amount, 0);
     const dailyExpense = txsForSelectedDate.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
     const _dailyTotal = dailyExpense - dailyIncome;
@@ -38,7 +49,14 @@ function CalendarContent() {
     const monthlyTotal = txsForMonth.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
 
     const navigateMonth = (dir: number) => {
-        setCurrentMonth(prev => dir > 0 ? addMonths(prev, 1) : subMonths(prev, 1));
+        const nextMonth = dir > 0 ? addMonths(currentMonth, 1) : subMonths(currentMonth, 1);
+        setCurrentMonth(nextMonth);
+        const today = new Date();
+        if (isSameMonth(nextMonth, today)) {
+            setSelectedDate(today);
+        } else {
+            setSelectedDate(startOfMonth(nextMonth));
+        }
     };
 
     const handleDayPress = (date: Date) => {
@@ -96,6 +114,7 @@ function CalendarContent() {
                         transactions={txsForMonth}
                         onDayPress={handleDayPress}
                         selectedDate={selectedDate}
+                        upcomingBills={upcomingBills}
                     />
                 </View>
 
@@ -116,7 +135,10 @@ function CalendarContent() {
                     <View style={styles.listHeader}>
                         <View>
                             <Text style={styles.selectedDateText}>{format(selectedDate, 'EEEE, MMM do')}</Text>
-                            <Text style={styles.txCountText}>{txsForSelectedDate.length} {txsForSelectedDate.length === 1 ? 'Transaction' : 'Transactions'}</Text>
+                            <Text style={styles.txCountText}>
+                                {txsForSelectedDate.length} {txsForSelectedDate.length === 1 ? 'Transaction' : 'Transactions'}
+                                {billsForSelectedDate.length > 0 ? ` · ${billsForSelectedDate.length} Due` : ''}
+                            </Text>
                         </View>
                         {dailyIncome > 0 && (
                             <View style={styles.incomePill}>
@@ -127,17 +149,56 @@ function CalendarContent() {
                     </View>
 
                     <View style={styles.txListWrapper}>
+                        {/* Upcoming Obligations for Selected Day */}
+                        {billsForSelectedDate.length > 0 && (
+                            <View style={styles.upcomingObligationsCard}>
+                                <View style={styles.upcomingObligationsHeader}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                        <Clock size={14} color={Colors.primary[600]} />
+                                        <Text style={styles.upcomingObligationsTitle}>
+                                            UPCOMING OBLIGATIONS ({billsForSelectedDate.length})
+                                        </Text>
+                                    </View>
+                                    <TouchableOpacity onPress={() => router.push('/upcoming-bills')}>
+                                        <Text style={styles.upcomingObligationsLink}>Manage →</Text>
+                                    </TouchableOpacity>
+                                </View>
+
+                                {billsForSelectedDate.map(bill => (
+                                    <View key={bill.id} style={styles.upcomingBillItem}>
+                                        <View style={styles.upcomingBillIconBox}>
+                                            <Text style={{ fontSize: 16 }}>{bill.icon || '📄'}</Text>
+                                        </View>
+                                        <View style={{ flex: 1, marginHorizontal: 10 }}>
+                                            <Text style={styles.upcomingBillTitle} numberOfLines={1}>{bill.name}</Text>
+                                            <Text style={styles.upcomingBillSub}>
+                                                {bill.category} · {bill.recurrence ? bill.recurrence.toUpperCase() : 'ONCE'}
+                                            </Text>
+                                        </View>
+                                        <View style={{ alignItems: 'flex-end' }}>
+                                            <Text style={styles.upcomingBillAmount}>{formatCurrency(bill.amount)}</Text>
+                                            <View style={[styles.upcomingStatusBadge, { backgroundColor: bill.status === 'overdue' ? '#FEE2E2' : '#EFF6FF' }]}>
+                                                <Text style={[styles.upcomingStatusText, { color: bill.status === 'overdue' ? '#DC2626' : '#2563EB' }]}>
+                                                    {bill.status === 'overdue' ? 'Overdue' : 'Due Today'}
+                                                </Text>
+                                            </View>
+                                        </View>
+                                    </View>
+                                ))}
+                            </View>
+                        )}
+
                         {txsForSelectedDate.length > 0 ? (
                             <TransactionList
                                 transactions={txsForSelectedDate}
                                 showTitle={false}
                                 limit={0}
                             />
-                        ) : (
+                        ) : billsForSelectedDate.length === 0 ? (
                             <View style={styles.emptyState}>
-                                <Text style={styles.emptyText}>No transactions recorded for this day</Text>
+                                <Text style={styles.emptyText}>No transactions or obligations recorded for this day</Text>
                             </View>
-                        )}
+                        ) : null}
                     </View>
                 </View>
             </ScrollView>
@@ -171,10 +232,10 @@ const styles = StyleSheet.create({
     },
     headerSubtitle: {
         fontSize: Typography.size.xs,
-        fontFamily: Typography.family.bold,
-        color: Colors.gray[400],
+        color: Colors.gray[500],
+        fontFamily: Typography.family.medium,
         textTransform: 'uppercase',
-        letterSpacing: 1.2,
+        letterSpacing: 0.5,
         marginBottom: 4,
     },
     headerTitle: {
@@ -183,9 +244,9 @@ const styles = StyleSheet.create({
         color: Colors.gray[900],
     },
     calendarCircle: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
         backgroundColor: Colors.primary[50],
         justifyContent: 'center',
         alignItems: 'center',
@@ -195,12 +256,12 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         backgroundColor: Colors.gray[100],
-        padding: 6,
         borderRadius: 16,
+        padding: 4,
     },
     selectorBtn: {
-        width: 40,
-        height: 40,
+        width: 36,
+        height: 36,
         borderRadius: 12,
         backgroundColor: Colors.white,
         justifyContent: 'center',
@@ -208,8 +269,7 @@ const styles = StyleSheet.create({
         ...Layout.shadows.sm,
     },
     monthDisplay: {
-        flex: 1,
-        alignItems: 'center',
+        paddingHorizontal: 12,
     },
     monthText: {
         fontSize: Typography.size.md,
@@ -217,14 +277,18 @@ const styles = StyleSheet.create({
         color: Colors.gray[900],
     },
     calendarWrapper: {
-        paddingHorizontal: 16,
-        marginBottom: 8,
+        marginHorizontal: 16,
+        marginBottom: 16,
+        backgroundColor: Colors.white,
+        borderRadius: 24,
+        padding: 16,
+        ...Layout.shadows.sm,
     },
     summaryRow: {
         flexDirection: 'row',
         paddingHorizontal: 16,
         gap: 12,
-        marginBottom: 24,
+        marginBottom: 20,
     },
     summaryCard: {
         flex: 1,
@@ -300,7 +364,76 @@ const styles = StyleSheet.create({
         fontStyle: 'italic',
         fontFamily: Typography.family.regular,
         fontSize: Typography.size.sm,
-    }
+    },
+    upcomingObligationsCard: {
+        backgroundColor: Colors.white,
+        borderRadius: Layout.radius.xl,
+        padding: 14,
+        marginBottom: 12,
+        borderWidth: 1,
+        borderColor: Colors.gray[200],
+        ...Layout.shadows.sm,
+    },
+    upcomingObligationsHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 10,
+        paddingBottom: 8,
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.gray[100],
+    },
+    upcomingObligationsTitle: {
+        fontSize: 11,
+        fontFamily: Typography.family.bold,
+        color: Colors.gray[500],
+        letterSpacing: 0.5,
+    },
+    upcomingObligationsLink: {
+        fontSize: 11,
+        fontFamily: Typography.family.bold,
+        color: Colors.primary[600],
+    },
+    upcomingBillItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 8,
+    },
+    upcomingBillIconBox: {
+        width: 32,
+        height: 32,
+        borderRadius: 10,
+        backgroundColor: Colors.gray[50],
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    upcomingBillTitle: {
+        fontSize: Typography.size.sm,
+        fontFamily: Typography.family.bold,
+        color: Colors.gray[900],
+    },
+    upcomingBillSub: {
+        fontSize: 11,
+        fontFamily: Typography.family.regular,
+        color: Colors.gray[400],
+        marginTop: 1,
+    },
+    upcomingBillAmount: {
+        fontSize: Typography.size.sm,
+        fontFamily: Typography.family.bold,
+        color: Colors.gray[900],
+    },
+    upcomingStatusBadge: {
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 6,
+        marginTop: 2,
+    },
+    upcomingStatusText: {
+        fontSize: 9,
+        fontFamily: Typography.family.bold,
+        textTransform: 'uppercase',
+    },
 });
 
 export default function CalendarScreen() {
@@ -310,4 +443,3 @@ export default function CalendarScreen() {
         </ErrorBoundary>
     );
 }
-

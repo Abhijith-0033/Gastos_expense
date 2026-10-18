@@ -12,21 +12,11 @@ const cellSize = (SCREEN_WIDTH - 40) / 7;
 
 // Color map for event types
 const TYPE_COLORS: Record<FutureEvent['type'], string> = {
-  emi: '#7C3AED', subscription: '#F59E0B', recurring: '#0BA5EC',
+  emi: '#7C3AED', recurring: '#0BA5EC',
   debt: '#EF4444', chit: '#10B981', sinking_fund: '#14B8A6', income: '#12B76A',
 };
-import { SubscriptionGate } from '../../src/subscription/SubscriptionGate';
-
 export default function FutureCalendarScreen() {
-  return (
-    <SubscriptionGate
-      feature="future_calendar"
-      title="Future Calendar is Premium"
-      description="Forecast your upcoming 90 days of bills, subscriptions, EMIs, and recurring expenses."
-    >
-      <FutureCalendarContent />
-    </SubscriptionGate>
-  );
+  return <FutureCalendarContent />;
 }
 
 function FutureCalendarContent() {
@@ -86,7 +76,7 @@ function FutureCalendarContent() {
   }, [events, currentMonth]);
 
   const typeLabel: Record<FutureEvent['type'], string> = {
-    emi: '🏦 EMIs', subscription: '🔁 Subs', recurring: '📅 Recurring',
+    emi: '🏦 EMIs', recurring: '📅 Recurring',
     debt: '💳 Debts', chit: '🏛️ Chits', sinking_fund: '🐷 Sinking',
     income: '💰 Income',
   };
@@ -130,7 +120,7 @@ function FutureCalendarContent() {
           <View style={styles.emptyState}>
             <Text style={styles.emptyIcon}>📅</Text>
             <Text style={styles.emptyTitle}>No upcoming expenses tracked</Text>
-            <Text style={styles.emptySubtitle}>Add EMIs, subscriptions, or sinking funds to see them here.</Text>
+            <Text style={styles.emptySubtitle}>Add EMIs, upcoming bills, or sinking funds to see them here.</Text>
           </View>
         ) : viewMode === 'calendar' ? (
           <>

@@ -26,12 +26,14 @@ interface FlippableBalanceCardProps {
   totalBalance: number;
   accounts: Account[];
   variant?: BalanceCardVariant;
+  hideBalance?: boolean;
 }
 
 export const FlippableBalanceCard: React.FC<FlippableBalanceCardProps> = ({
   totalBalance,
   accounts,
   variant: propVariant,
+  hideBalance = false,
 }) => {
   const { colors, radius, themeConfig } = useTheme();
   const variant = propVariant || themeConfig.balanceCardVariant || 'gradient_flip';
@@ -116,7 +118,9 @@ export const FlippableBalanceCard: React.FC<FlippableBalanceCardProps> = ({
                 <Text style={styles.accountName} numberOfLines={1}>{acc.name}</Text>
                 <Text style={styles.accountType}>{acc.type}</Text>
               </View>
-              <Text style={styles.accountBalance}>{formatCurrency(acc.balance)}</Text>
+              <Text style={styles.accountBalance}>
+                {hideBalance ? '••••••' : formatCurrency(acc.balance)}
+              </Text>
             </View>
           ))}
         </ScrollView>
@@ -147,10 +151,14 @@ export const FlippableBalanceCard: React.FC<FlippableBalanceCardProps> = ({
                 <View style={styles.header}>
                   <View>
                     <Text style={[styles.label, { color: colors.gray[500] }]}>Total Balance</Text>
-                    <AnimatedBalance
-                      value={totalBalance}
-                      style={[styles.balanceText, { color: colors.gray[900] }]}
-                    />
+                    {hideBalance ? (
+                      <Text style={[styles.balanceText, { color: colors.gray[900] }]}>••••••••</Text>
+                    ) : (
+                      <AnimatedBalance
+                        value={totalBalance}
+                        style={[styles.balanceText, { color: colors.gray[900] }]}
+                      />
+                    )}
                   </View>
                   <View style={[styles.iconBadge, { backgroundColor: colors.primary[50] }]}>
                     <Wallet size={24} color={colors.primary[600]} />
@@ -189,10 +197,14 @@ export const FlippableBalanceCard: React.FC<FlippableBalanceCardProps> = ({
                     <Text style={[styles.label, { color: 'rgba(255,255,255,0.7)' }]}>
                       Total Balance
                     </Text>
-                    <AnimatedBalance
-                      value={totalBalance}
-                      style={[styles.balanceText, { color: '#FFF' }]}
-                    />
+                    {hideBalance ? (
+                      <Text style={[styles.balanceText, { color: '#FFF' }]}>••••••••</Text>
+                    ) : (
+                      <AnimatedBalance
+                        value={totalBalance}
+                        style={[styles.balanceText, { color: '#FFF' }]}
+                      />
+                    )}
                   </View>
                   <Wallet size={28} color="rgba(255,255,255,0.3)" />
                 </View>
@@ -203,7 +215,7 @@ export const FlippableBalanceCard: React.FC<FlippableBalanceCardProps> = ({
                         {acc.name}
                       </Text>
                       <Text style={styles.compactAccountBalance}>
-                        {formatCurrency(acc.balance)}
+                        {hideBalance ? '••••••' : formatCurrency(acc.balance)}
                       </Text>
                     </View>
                   ))}
@@ -247,10 +259,14 @@ export const FlippableBalanceCard: React.FC<FlippableBalanceCardProps> = ({
                     <Text style={[styles.label, { color: 'rgba(255,255,255,0.8)' }]}>
                       Net Position
                     </Text>
-                    <AnimatedBalance
-                      value={totalBalance}
-                      style={[styles.balanceText, { color: '#FFF' }]}
-                    />
+                    {hideBalance ? (
+                      <Text style={[styles.balanceText, { color: '#FFF' }]}>••••••••</Text>
+                    ) : (
+                      <AnimatedBalance
+                        value={totalBalance}
+                        style={[styles.balanceText, { color: '#FFF' }]}
+                      />
+                    )}
                   </View>
                   <Layers size={28} color="rgba(255,255,255,0.4)" />
                 </View>
@@ -260,14 +276,14 @@ export const FlippableBalanceCard: React.FC<FlippableBalanceCardProps> = ({
                       <TrendingUp size={14} color="#34D399" />
                       <Text style={styles.netWorthLabel}>Assets</Text>
                     </View>
-                    <Text style={styles.netWorthValue}>{formatCurrency(assets)}</Text>
+                    <Text style={styles.netWorthValue}>{hideBalance ? '••••••' : formatCurrency(assets)}</Text>
                   </View>
                   <View style={styles.netWorthCol}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <TrendingDown size={14} color="#F87171" />
                       <Text style={styles.netWorthLabel}>Liabilities</Text>
                     </View>
-                    <Text style={styles.netWorthValue}>{formatCurrency(liabilities)}</Text>
+                    <Text style={styles.netWorthValue}>{hideBalance ? '••••••' : formatCurrency(liabilities)}</Text>
                   </View>
                 </View>
               </LinearGradient>
@@ -303,7 +319,11 @@ export const FlippableBalanceCard: React.FC<FlippableBalanceCardProps> = ({
               </View>
 
               <View style={styles.main}>
-                <AnimatedBalance value={totalBalance} style={styles.balanceText} />
+                {hideBalance ? (
+                  <Text style={styles.balanceText}>••••••••</Text>
+                ) : (
+                  <AnimatedBalance value={totalBalance} style={styles.balanceText} />
+                )}
               </View>
 
               <View style={styles.footer}>

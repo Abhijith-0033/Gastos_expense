@@ -21,7 +21,7 @@ const DEFAULT_CLASSIFICATION: Record<string, CategoryType> = {
   'Luxury':        'non-essential',
   'Dining Out':    'non-essential',
   'Travel':        'non-essential',
-  'Subscriptions': 'non-essential',
+  'Digital Services': 'non-essential',
   'Gifts':         'non-essential',
   'Personal Care': 'non-essential',
 };

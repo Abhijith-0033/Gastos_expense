@@ -19,7 +19,7 @@ const CATEGORY_ALIASES = {
   'education': 'Education',   'edu': 'Education',       'ed': 'Education',
   'beauty': 'Beauty',         'bty': 'Beauty',
   'placement': 'Placement',   'place': 'Placement',     'pl': 'Placement',
-  'subscription': 'Subscription', 'sub': 'Subscription', 'subs': 'Subscription',
+  'digital': 'Digital Services', 'ott': 'Digital Services', 'stream': 'Digital Services',
   'parents': 'Parents',       'parent': 'Parents',      'par': 'Parents',
     'mom': 'Parents',         'dad': 'Parents',
   'job': 'Job (evo7)',        'evo7': 'Job (evo7)',      'work': 'Job (evo7)',
@@ -99,7 +99,7 @@ const SUBCATEGORY_ALIASES = {
     'travel': 'Travel',       'tr': 'Travel',            'trip': 'Travel',
     'food': 'Food',           'f': 'Food',
   },
-  'Subscription': {
+  'Digital Services': {
     'streaming': 'Streaming', 'stream': 'Streaming',     'netflix': 'Streaming',
       'hotstar': 'Streaming', 'prime': 'Streaming',
     'cloud': 'Cloud Storage', 'storage': 'Cloud Storage', 'gdrive': 'Cloud Storage',
@@ -179,7 +179,7 @@ function formatCategoryList() {
     `  print · fees · project · celebrations\n\n` +
     `*internship* (intern)\n` +
     `  busfair · carfuel · food · snacks\n\n` +
-    `*sub* (subscription)\n` +
+    `*digital* (streaming, ott)\n` +
     `  streaming · music · cloud · software · gaming\n\n` +
     `*job* (evo7, work)\n` +
     `  busfair · food · snacks\n\n` +
@@ -190,7 +190,7 @@ function formatCategoryList() {
     `*Examples:*\n` +
     `\`food/snacks 50\`\n` +
     `\`health/medicine 200 hdfc\`\n` +
-    `\`sub/netflix 199 hdfc monthly\`\n` +
+    `\`digital/netflix 199 hdfc monthly\`\n` +
     `\`internship/busfair 35 cash\``
   );
 }

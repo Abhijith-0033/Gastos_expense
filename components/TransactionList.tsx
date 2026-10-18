@@ -12,8 +12,6 @@ import { useTheme } from '../context/ThemeContext';
 import { useInfiniteQuery } from '@tanstack/react-query';
 
 import { SwipeableRow } from './SwipeableRow';
-import { RecurringBottomSheet } from './RecurringBottomSheet';
-import { addSubscription } from '../services/subscriptions';
 import { formatAmount } from '../utils/formatAmount';
 import { Snackbar } from './Snackbar';
 import { ConfirmActionSheet, ConfirmActionType } from './ConfirmActionSheet';
@@ -73,8 +71,6 @@ export const TransactionList: React.FC<TransactionListProps> = ({
     }[density];
 
     const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
-    const [recurringTx, setRecurringTx] = useState<Transaction | null>(null);
-    const [showRecurring, setShowRecurring] = useState(false);
     const [pendingDeleteTx, setPendingDeleteTx] = useState<Transaction | null>(null);
     const [confirmSheet, setConfirmSheet] = useState<{
         title: string;
@@ -168,31 +164,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
         }
     };
 
-    const handleRecurringSave = async (freq: 'monthly' | 'quarterly' | 'yearly' | 'custom') => {
-        if (!recurringTx) return;
-        try {
-            const daysToAdd = freq === 'quarterly' ? 90 : freq === 'yearly' ? 365 : freq === 'custom' ? 1 : 30;
-            await addSubscription({
-                name: recurringTx.description || recurringTx.subcategory,
-                amount: recurringTx.amount,
-                billing_cycle: freq,
-                next_renewal_date: format(addDays(new Date(), daysToAdd), 'yyyy-MM-dd'),
-                category: recurringTx.category,
-                account_id: recurringTx.account_id,
-                icon: '🔄',
-                color: Colors.primary[500],
-                is_active: 1,
-                notes: 'Created from history',
-                status: 'active',
-                reminder_days_before: 3
-            });
-            setShowRecurring(false);
-            setRecurringTx(null);
-            Alert.alert("Success", "Subscription added!");
-        } catch (_e) {
-            Alert.alert("Error", "Failed to add subscription");
-        }
-    };
+
 
     const renderItem: ListRenderItem<Transaction> = useCallback(({ item, index }) => {
         const amtType = item.category === 'Income' ? 'income' : item.category === 'Transfer' ? 'transfer' : 'expense';
@@ -213,8 +185,15 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                         } 
                     })}
                     onRepeat={() => {
-                        setRecurringTx(item);
-                        setShowRecurring(true);
+                        router.push({
+                            pathname: '/scheduled-expenses/add' as any,
+                            params: {
+                                prefill_amount: item.amount.toString(),
+                                prefill_category: item.category,
+                                prefill_account_id: item.account_id.toString(),
+                                prefill_description: item.description || item.subcategory,
+                            }
+                        });
                     }}
                     deleteConfirmTitle="Delete Transaction"
                     deleteConfirmMessage="Are you sure you want to delete this record?"
@@ -354,12 +333,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                 </TouchableOpacity>
             </Modal>
 
-            <RecurringBottomSheet
-                visible={showRecurring}
-                onClose={() => setShowRecurring(false)}
-                transaction={recurringTx}
-                onSave={handleRecurringSave}
-            />
+
 
             {confirmSheet && (
                 <ConfirmActionSheet

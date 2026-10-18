@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors, Layout, Typography } from '../constants/Theme';
-import { Brain } from 'lucide-react-native';
+import { Brain, ChevronRight } from 'lucide-react-native';
 import { PressableScale } from '../components/ui/PressableScale';
 import { useSatisfaction } from './useSatisfaction';
 import SatisfactionModal from './SatisfactionModal';
@@ -13,20 +13,19 @@ export default function SatisfactionCard() {
   return (
     <>
       <PressableScale 
-        style={[styles.metricCardFull, { backgroundColor: Colors.accent.lavender }]} 
+        style={styles.proHealthCard} 
         onPress={() => !loading && setModalVisible(true)}
       >
-        <View style={styles.metricCardIconRow}>
-          <View style={[styles.metricCardIcon, { backgroundColor: 'rgba(255,255,255,0.6)' }]}>
-            <Brain size={20} color={Colors.primary[600]} />
-          </View>
+        <View style={styles.iconSquircle}>
+          <Brain size={20} color={Colors.primary[600]} />
         </View>
-        <View style={{ flex: 1, marginLeft: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={styles.metricTitle}>Financial Health</Text>
+
+        <View style={{ flex: 1, marginHorizontal: 12 }}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.cardCapsTitle}>FINANCIAL HEALTH INDEX</Text>
             {status && !loading && (
-              <View style={[styles.badge, { backgroundColor: `${status.color}20` }]}>
-                <Text style={[styles.badgeText, { color: status.color }]}>
+              <View style={[styles.statusBadge, { backgroundColor: `${status.color}18` }]}>
+                <Text style={[styles.statusBadgeText, { color: status.color }]}>
                   {status.label}
                 </Text>
               </View>
@@ -38,11 +37,17 @@ export default function SatisfactionCard() {
               <View style={styles.skeleton} />
             </View>
           ) : (
-            <Text style={[styles.metricValue, { color: Colors.primary[700] }]}>
-              {score !== null ? `${score}/100` : '--/100'}
-            </Text>
+            <View style={styles.scoreRow}>
+              <Text style={styles.scoreValue}>
+                {score !== null ? `${score}` : '--'}
+              </Text>
+              <Text style={styles.scoreMax}> / 100</Text>
+              <Text style={styles.healthTagline}> · AI Treasury Rating</Text>
+            </View>
           )}
         </View>
+
+        <ChevronRight size={18} color={Colors.gray[300]} />
       </PressableScale>
 
       <SatisfactionModal
@@ -59,44 +64,64 @@ export default function SatisfactionCard() {
 }
 
 const styles = StyleSheet.create({
-  metricCardFull: {
+  proHealthCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.white,
-    padding: 20,
-    borderRadius: 24,
+    padding: 16,
+    borderRadius: Layout.radius.xl,
+    borderWidth: 1,
+    borderColor: Colors.gray[100],
     ...Layout.shadows.sm,
   },
-  metricCardIconRow: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  metricCardIcon: {
-    width: 40,
-    height: 40,
+  iconSquircle: {
+    width: 44,
+    height: 44,
     borderRadius: 14,
+    backgroundColor: '#EFF6FF',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  metricTitle: {
-    fontFamily: Typography.family.medium,
-    fontSize: Typography.size.xs,
-    color: Colors.gray[600],
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 4,
   },
-  metricValue: {
-    fontFamily: Typography.family.bold,
-    fontSize: Typography.size.lg,
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  badgeText: {
+  cardCapsTitle: {
     fontSize: 10,
     fontFamily: Typography.family.bold,
+    color: Colors.gray[400],
+    letterSpacing: 0.8,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Layout.radius.full,
+  },
+  statusBadgeText: {
+    fontSize: 9,
+    fontFamily: Typography.family.bold,
     textTransform: 'uppercase',
+  },
+  scoreRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  scoreValue: {
+    fontFamily: Typography.family.bold,
+    fontSize: Typography.size.xl,
+    color: Colors.gray[900],
+  },
+  scoreMax: {
+    fontFamily: Typography.family.bold,
+    fontSize: Typography.size.xs,
+    color: Colors.gray[400],
+  },
+  healthTagline: {
+    fontSize: 11,
+    fontFamily: Typography.family.medium,
+    color: Colors.primary[600],
   },
   skeletonContainer: {
     height: 24,

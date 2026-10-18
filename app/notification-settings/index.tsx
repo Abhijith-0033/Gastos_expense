@@ -28,7 +28,6 @@ export default function NotificationSettingsScreen() {
   const [dailyReminderTime, setDailyReminderTime] = useState('21:00');
   const [dailyReportTime, setDailyReportTime] = useState('22:00');
   const [upcomingBillsEnabled, setUpcomingBillsEnabled] = useState(true);
-  const [subscriptionsEnabled, setSubscriptionsEnabled] = useState(true);
   const [recurringEnabled, setRecurringEnabled] = useState(true);
   const [debtOverdueEnabled, setDebtOverdueEnabled] = useState(true);
   const [debtRemindersEnabled, setDebtRemindersEnabled] = useState(true);
@@ -45,7 +44,6 @@ export default function NotificationSettingsScreen() {
   
   // Custom time states
   const [upcomingBillsTime, setUpcomingBillsTime] = useState('09:00');
-  const [subscriptionsTime, setSubscriptionsTime] = useState('09:00');
   const [recurringTime, setRecurringTime] = useState('09:00');
   const [debtOverdueTime, setDebtOverdueTime] = useState('09:00');
   const [debtRemindersTime, setDebtRemindersTime] = useState('09:00');
@@ -59,7 +57,7 @@ export default function NotificationSettingsScreen() {
   
   // Custom time picker state
   const [showTimePickerModal, setShowTimePickerModal] = useState(false);
-  const [timePickerTarget, setTimePickerTarget] = useState<'reminder' | 'report' | 'upcoming_bills' | 'subscriptions' | 'recurring' | 'debt_overdue' | 'debt_reminders' | 'chit_monthly' | 'emi_reminders'>('reminder');
+  const [timePickerTarget, setTimePickerTarget] = useState<'reminder' | 'report' | 'upcoming_bills' | 'recurring' | 'debt_overdue' | 'debt_reminders' | 'chit_monthly' | 'emi_reminders'>('reminder');
   const [timePickerValue, setTimePickerValue] = useState(new Date());
 
   // Load settings on mount
@@ -70,14 +68,39 @@ export default function NotificationSettingsScreen() {
 
   const loadSettings = async () => {
     try {
-      const settings = await Promise.all([
+      const [
+        master,
+        dailyReminder,
+        dailyReport,
+        dailyReminderTime,
+        dailyReportTime,
+        upcomingBills,
+        recurring,
+        debtOverdue,
+        debtReminders,
+        chitMonthly,
+        chitWinning,
+        savingsGoals,
+        budgetAlerts,
+        emiReminders,
+        emiAutopay,
+        telegram,
+        schedAutoConfirm,
+        schedApproval,
+        upcomingBillsTime,
+        recurringTime,
+        debtOverdueTime,
+        debtRemindersTime,
+        chitMonthlyTime,
+        emiRemindersTime,
+        growthNotifs,
+      ] = await Promise.all([
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_MASTER_ENABLED),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_DAILY_REMINDER),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_DAILY_REPORT),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_DAILY_REMINDER_TIME),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_DAILY_REPORT_TIME),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_UPCOMING_BILLS),
-        AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_SUBSCRIPTIONS),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_RECURRING),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_DEBT_OVERDUE),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_DEBT_REMINDERS),
@@ -91,7 +114,6 @@ export default function NotificationSettingsScreen() {
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_SCHED_AUTO_CONFIRM),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_SCHED_APPROVAL),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_UPCOMING_BILLS_TIME),
-        AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_SUBSCRIPTIONS_TIME),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_RECURRING_TIME),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_DEBT_OVERDUE_TIME),
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_DEBT_REMINDERS_TIME),
@@ -100,34 +122,32 @@ export default function NotificationSettingsScreen() {
         AsyncStorage.getItem(SETTINGS_KEYS.NOTIF_GROWTH_ENABLED || 'growth_notif_enabled'),
       ]);
 
-      setMasterEnabled(settings[0] !== 'false');
-      setDailyReminderEnabled(settings[1] !== 'false');
-      setDailyReportEnabled(settings[2] !== 'false');
-      setDailyReminderTime(settings[3] || '21:00');
-      setDailyReportTime(settings[4] || '22:00');
-      setUpcomingBillsEnabled(settings[5] !== 'false');
-      setSubscriptionsEnabled(settings[6] !== 'false');
-      setRecurringEnabled(settings[7] !== 'false');
-      setDebtOverdueEnabled(settings[8] !== 'false');
-      setDebtRemindersEnabled(settings[9] !== 'false');
-      setChitMonthlyEnabled(settings[10] !== 'false');
-      setChitWinningEnabled(settings[11] !== 'false');
-      setSavingsGoalsEnabled(settings[12] !== 'false');
-      setBudgetAlertsEnabled(settings[13] !== 'false');
-      setEMIRemindersEnabled(settings[14] !== 'false');
-      setEMIAutopayEnabled(settings[15] !== 'false');
-      setTelegramAlertsEnabled(settings[16] !== 'false');
-      setScheduledAutoConfirmEnabled(settings[17] !== 'false');
-      setScheduledApprovalEnabled(settings[18] !== 'false');
+      setMasterEnabled(master !== 'false');
+      setDailyReminderEnabled(dailyReminder !== 'false');
+      setDailyReportEnabled(dailyReport !== 'false');
+      setDailyReminderTime(dailyReminderTime || '21:00');
+      setDailyReportTime(dailyReportTime || '22:00');
+      setUpcomingBillsEnabled(upcomingBills !== 'false');
+      setRecurringEnabled(recurring !== 'false');
+      setDebtOverdueEnabled(debtOverdue !== 'false');
+      setDebtRemindersEnabled(debtReminders !== 'false');
+      setChitMonthlyEnabled(chitMonthly !== 'false');
+      setChitWinningEnabled(chitWinning !== 'false');
+      setSavingsGoalsEnabled(savingsGoals !== 'false');
+      setBudgetAlertsEnabled(budgetAlerts !== 'false');
+      setEMIRemindersEnabled(emiReminders !== 'false');
+      setEMIAutopayEnabled(emiAutopay !== 'false');
+      setTelegramAlertsEnabled(telegram !== 'false');
+      setScheduledAutoConfirmEnabled(schedAutoConfirm !== 'false');
+      setScheduledApprovalEnabled(schedApproval !== 'false');
       
-      setUpcomingBillsTime(settings[19] || '09:00');
-      setSubscriptionsTime(settings[20] || '09:00');
-      setRecurringTime(settings[21] || '09:00');
-      setDebtOverdueTime(settings[22] || '09:00');
-      setDebtRemindersTime(settings[23] || '09:00');
-      setChitMonthlyTime(settings[24] || '09:00');
-      setEMIRemindersTime(settings[25] || '09:00');
-      setGrowthNotifsEnabled(settings[26] !== 'false');
+      setUpcomingBillsTime(upcomingBillsTime || '09:00');
+      setRecurringTime(recurringTime || '09:00');
+      setDebtOverdueTime(debtOverdueTime || '09:00');
+      setDebtRemindersTime(debtRemindersTime || '09:00');
+      setChitMonthlyTime(chitMonthlyTime || '09:00');
+      setEMIRemindersTime(emiRemindersTime || '09:00');
+      setGrowthNotifsEnabled(growthNotifs !== 'false');
     } catch (error) {
       console.error('Failed to load notification settings:', error);
     }
@@ -185,7 +205,6 @@ export default function NotificationSettingsScreen() {
         AsyncStorage.setItem(SETTINGS_KEYS.NOTIF_DAILY_REMINDER, 'false'),
         AsyncStorage.setItem(SETTINGS_KEYS.NOTIF_DAILY_REPORT, 'false'),
         AsyncStorage.setItem(SETTINGS_KEYS.NOTIF_UPCOMING_BILLS, 'false'),
-        AsyncStorage.setItem(SETTINGS_KEYS.NOTIF_SUBSCRIPTIONS, 'false'),
         AsyncStorage.setItem(SETTINGS_KEYS.NOTIF_RECURRING, 'false'),
         AsyncStorage.setItem(SETTINGS_KEYS.NOTIF_DEBT_OVERDUE, 'false'),
         AsyncStorage.setItem(SETTINGS_KEYS.NOTIF_DEBT_REMINDERS, 'false'),
@@ -205,7 +224,6 @@ export default function NotificationSettingsScreen() {
       setDailyReminderEnabled(false);
       setDailyReportEnabled(false);
       setUpcomingBillsEnabled(false);
-      setSubscriptionsEnabled(false);
       setRecurringEnabled(false);
       setDebtOverdueEnabled(false);
       setDebtRemindersEnabled(false);
@@ -255,10 +273,6 @@ export default function NotificationSettingsScreen() {
       case 'upcoming_bills':
         setUpcomingBillsTime(time);
         updateTimeSetting(SETTINGS_KEYS.NOTIF_UPCOMING_BILLS_TIME, time);
-        break;
-      case 'subscriptions':
-        setSubscriptionsTime(time);
-        updateTimeSetting(SETTINGS_KEYS.NOTIF_SUBSCRIPTIONS_TIME, time);
         break;
       case 'recurring':
         setRecurringTime(time);
@@ -390,20 +404,7 @@ export default function NotificationSettingsScreen() {
           </View>
         </View>
  
-        {/* Growth & Tips Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>GROWTH & TIPS</Text>
-          <ToggleRow
-            title="Premium Tips & Trial Reminders"
-            subtitle="Notifications about your trial, premium value tips, and feature recommendations"
-            value={growthNotifsEnabled}
-            onToggle={(value) => {
-              setGrowthNotifsEnabled(value);
-              updateSetting(SETTINGS_KEYS.NOTIF_GROWTH_ENABLED || 'growth_notif_enabled', value);
-            }}
-            disabled={!masterEnabled}
-          />
-        </View>
+
 
         {/* Daily Tracking Section */}
         <View style={styles.section}>
@@ -474,25 +475,7 @@ export default function NotificationSettingsScreen() {
             />
           )}
           
-          <ToggleRow
-            title="Subscription Renewals"
-            subtitle="Reminders before subscriptions renew"
-            value={subscriptionsEnabled}
-            onToggle={(value) => {
-              setSubscriptionsEnabled(value);
-              updateSetting(SETTINGS_KEYS.NOTIF_SUBSCRIPTIONS, value);
-            }}
-            disabled={!masterEnabled}
-          />
-          
-          {subscriptionsEnabled && (
-            <TimeRow
-              title="Subscription Reminder Time"
-              time={subscriptionsTime}
-              onPress={() => showTimePicker(subscriptionsTime, 'subscriptions')}
-              disabled={!masterEnabled}
-            />
-          )}
+
           
           <ToggleRow
             title="Recurring Transactions"

@@ -14,18 +14,10 @@ import { TransactionList } from '../components/TransactionList';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-import { SubscriptionGate } from '../src/subscription/SubscriptionGate';
+type Period = 'This Month' | 'Last Month' | 'Last 3M' | 'This Year' | 'All Time';
 
 export default function AccountDetailScreen() {
-  return (
-    <SubscriptionGate
-      feature="account_detail"
-      title="Account Insights is Premium"
-      description="View cash flow graphs, historical balance trends, and account analytics with Gastos Premium."
-    >
-      <AccountDetailContent />
-    </SubscriptionGate>
-  );
+  return <AccountDetailContent />;
 }
 
 function AccountDetailContent() {

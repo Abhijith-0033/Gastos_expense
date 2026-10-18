@@ -26,7 +26,6 @@ interface MenuItem {
     bgColor: string;
     iconColor: string;
     disabled?: boolean;
-    isPremiumOnly?: boolean;
     badgeCount?: number;
 }
 
@@ -114,7 +113,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({ visible, onClose, onNaviga
             icon: Wallet,
             bgColor: Colors.primary[100],
             iconColor: Colors.primary[600],
-            isPremiumOnly: true,
         },
         {
             id: 'reports',
@@ -123,7 +121,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({ visible, onClose, onNaviga
             icon: BarChart2,
             bgColor: 'rgba(59, 130, 246, 0.12)',
             iconColor: '#3B82F6',
-            isPremiumOnly: true,
         },
         {
             id: 'category-detail',
@@ -132,7 +129,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({ visible, onClose, onNaviga
             icon: PieChart,
             bgColor: Colors.warning[100],
             iconColor: Colors.warning[600],
-            isPremiumOnly: true,
         },
         {
             id: 'budgets',
@@ -149,7 +145,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({ visible, onClose, onNaviga
             icon: TrendingUp,
             bgColor: Colors.success[100],
             iconColor: Colors.success[600],
-            isPremiumOnly: true,
         },
         {
             id: 'debt-calculator',
@@ -166,7 +161,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({ visible, onClose, onNaviga
             icon: CreditCard,
             bgColor: 'rgba(239, 68, 68, 0.1)',
             iconColor: '#EF4444',
-            isPremiumOnly: true,
         },
         {
             id: 'chit-funds',
@@ -175,7 +169,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({ visible, onClose, onNaviga
             icon: Users,
             bgColor: 'rgba(16, 185, 129, 0.1)',
             iconColor: '#10B981',
-            isPremiumOnly: true,
         },
         {
             id: 'emi-tracker',
@@ -184,7 +177,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({ visible, onClose, onNaviga
             icon: Calendar,
             bgColor: 'rgba(156, 39, 176, 0.1)',
             iconColor: '#9C27B0',
-            isPremiumOnly: true,
         },
         {
             id: 'scheduled-expenses',
@@ -193,7 +185,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({ visible, onClose, onNaviga
             icon: Clock,
             bgColor: 'rgba(99, 102, 241, 0.1)',
             iconColor: '#6366F1',
-            isPremiumOnly: true,
             badgeCount: pendingApprovalCount > 0 ? pendingApprovalCount : undefined,
         },
     ];
@@ -362,14 +353,6 @@ const styles = StyleSheet.create({
         fontFamily: Typography.family.regular,
         color: Colors.gray[400],
         textAlign: 'center',
-    },
-    lockIconWrapper: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        backgroundColor: Colors.primary[50],
-        justifyContent: 'center',
-        alignItems: 'center',
     },
     menuBadge: {
         backgroundColor: Colors.danger[500],

@@ -18,12 +18,7 @@ export interface BudgetStatus {
 }
 
 const ensureDb = async () => {
-    const db = getDatabase();
-    if (!db) {
-        await initDatabase();
-        return getDatabase();
-    }
-    return db;
+    return await initDatabase();
 };
 
 export const setBudget = async (category: string, amount: number, month: string) => {

@@ -6,21 +6,12 @@ import { differenceInDays, differenceInHours, addDays, parseISO, setHours, setMi
 export const GROWTH_KEYS = {
   GROWTH_NOTIF_ENABLED: 'growth_notif_enabled',
   GROWTH_INSTALL_DATE: 'growth_install_date',
-  GROWTH_TRIAL_DAY0_SENT: 'growth_trial_day0_sent',
-  GROWTH_TRIAL_DAY1_SENT: 'growth_trial_day1_sent',
-  GROWTH_TRIAL_DAY2_SENT: 'growth_trial_day2_sent',
-  GROWTH_TRIAL_FINAL_SENT: 'growth_trial_final_sent',
   GROWTH_SALARY_DAY_DETECTED: 'growth_salary_day',
   GROWTH_WINBACK_STAGE: 'growth_winback_stage',
   GROWTH_WINBACK_LAST_SENT: 'growth_winback_last_sent',
 };
 
 export const GROWTH_IDS = {
-  GROWTH_TRIAL_PREFIX: 'growth_trial_',
-  GROWTH_TRIAL_DAY0: 'growth_trial_day0',
-  GROWTH_TRIAL_DAY1: 'growth_trial_day1',
-  GROWTH_TRIAL_DAY2: 'growth_trial_day2',
-  GROWTH_TRIAL_FINAL: 'growth_trial_final',
   GROWTH_SALARY_DAY: 'growth_salary_day',
   GROWTH_HIGH_SPEND: 'growth_high_spend',
   GROWTH_MONTH_END: 'growth_month_end',
@@ -56,7 +47,6 @@ export async function cancelAllGrowthNotifications(): Promise<void> {
     const scheduled = await Notifications.getAllScheduledNotificationsAsync();
     for (const notif of scheduled) {
       if (
-        notif.identifier.startsWith(GROWTH_IDS.GROWTH_TRIAL_PREFIX) ||
         notif.identifier.startsWith(GROWTH_IDS.GROWTH_WINBACK_PREFIX) ||
         notif.identifier === GROWTH_IDS.GROWTH_SALARY_DAY ||
         notif.identifier === GROWTH_IDS.GROWTH_HIGH_SPEND ||
@@ -68,11 +58,6 @@ export async function cancelAllGrowthNotifications(): Promise<void> {
   } catch (e) {
     console.error('Failed to cancel growth notifications:', e);
   }
-}
-
-// Stub out trial journey (no trial or paywall notifications needed)
-export async function scheduleTrialJourney(_installDateStr?: string): Promise<void> {
-  // No-op for personal app build
 }
 
 // Background checking/rescheduling for growth notifications (payday and month-end)

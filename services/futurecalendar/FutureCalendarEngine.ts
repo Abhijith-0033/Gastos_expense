@@ -3,7 +3,7 @@ import { addDays, addMonths, addYears, addWeeks, format, isBefore, isAfter, pars
 
 export interface FutureEvent {
   date: string;          // YYYY-MM-DD
-  type: 'emi' | 'subscription' | 'recurring' | 'debt' | 'chit' | 'sinking_fund' | 'income';
+  type: 'emi' | 'recurring' | 'debt' | 'chit' | 'sinking_fund' | 'income';
   title: string;
   amount: number;
   icon: string;
@@ -40,25 +40,7 @@ export async function getFutureEvents(startDate: Date, endDate: Date): Promise<F
     });
   }
 
-  // SOURCE 2: Subscription renewals
-  const subs = await db.getAllAsync<{
-    id: number; name: string; amount: number; next_renewal_date: string;
-  }>(
-    `SELECT id, name, amount, next_renewal_date FROM subscriptions
-     WHERE (status = 'active' OR status IS NULL)
-       AND is_active = 1
-       AND next_renewal_date BETWEEN ? AND ?`,
-    [startStr, endStr]
-  );
-  for (const s of subs) {
-    events.push({
-      date: s.next_renewal_date, type: 'subscription',
-      title: s.name, amount: s.amount,
-      icon: '🔁', color: '#F59E0B', sourceId: s.id,
-    });
-  }
-
-  // SOURCE 3: Debt repayment due dates (pending from debt_records)
+  // SOURCE 2: Debt repayment due dates (pending from debt_records)
   const debts = await db.getAllAsync<{
     id: number; name: string; principal: number; repayment_freq: string;
     custom_freq_days: number | null; start_date: string;

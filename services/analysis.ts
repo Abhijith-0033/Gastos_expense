@@ -27,12 +27,7 @@ export interface ExpenseDistribution {
 }
 
 const ensureDb = async () => {
-    const db = getDatabase();
-    if (!db) {
-        await initDatabase();
-        return getDatabase();
-    }
-    return db;
+    return await initDatabase();
 };
 
 export type DateFilter = Date | { start: Date, end: Date } | undefined;
@@ -300,6 +295,55 @@ export const getWeeklyIncomeExpense = async (date: Date): Promise<{ income: numb
         else expense += r.amount;
     });
     return { income, expense };
+};
+
+export interface WeekDaySpending {
+    dayLabel: string;
+    dateStr: string;
+    amount: number;
+    isToday: boolean;
+}
+
+export const getWeekDailySpending = async (date: Date = new Date()): Promise<WeekDaySpending[]> => {
+    const db = await ensureDb();
+    const dt = new Date(date);
+    const day = dt.getDay();
+    const diff = dt.getDate() - day + (day === 0 ? -6 : 1); // Monday
+    const monday = new Date(dt.setDate(diff));
+
+    const start = startOfDay(monday).toISOString();
+    const sunday = new Date(new Date(monday).setDate(monday.getDate() + 6));
+    const end = endOfDay(sunday).toISOString();
+
+    const query = `
+        SELECT date, amount FROM transactions
+        WHERE date >= ? AND date <= ? AND category != 'Income' AND category != 'Transfer' AND category != 'Debt/Credit'
+    `;
+    const results = await db.getAllAsync<{ date: string, amount: number }>(query, [start, end]);
+
+    const dayTotals: Record<string, number> = {};
+    results.forEach(r => {
+        const dStr = typeof r.date === 'string' ? r.date.substring(0, 10) : new Date(r.date).toISOString().substring(0, 10);
+        dayTotals[dStr] = (dayTotals[dStr] || 0) + r.amount;
+    });
+
+    const todayStr = new Date().toISOString().substring(0, 10);
+    const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const days: WeekDaySpending[] = [];
+
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const dStr = d.toISOString().substring(0, 10);
+        days.push({
+            dayLabel: dayLabels[i],
+            dateStr: dStr,
+            amount: dayTotals[dStr] || 0,
+            isToday: dStr === todayStr,
+        });
+    }
+
+    return days;
 };
 
 export const getMonthlyIncomeExpense = async (date: Date): Promise<{ income: number, expense: number }> => {
