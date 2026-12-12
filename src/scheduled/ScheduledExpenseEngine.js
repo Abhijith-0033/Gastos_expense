@@ -22,6 +22,48 @@ TaskManager.defineTask(TASK_NAME, async () => {
   }
 });
 
+const BACKGROUND_NOTIF_TASK = 'BACKGROUND_SCHEDULED_NOTIFICATION_HANDLER';
+
+TaskManager.defineTask(BACKGROUND_NOTIF_TASK, async ({ data, error, executionInfo }) => {
+  if (error) {
+    console.error('[Background Notification] Task error:', error);
+    return;
+  }
+  if (!data) return;
+
+  const isResponse = 'actionIdentifier' in data;
+  if (isResponse) {
+    const { actionIdentifier, notification } = data;
+    const notifData = notification?.request?.content?.data || {};
+    const schedId = notifData.schedId || notifData.sched_id;
+    const logId = notifData.logId || null;
+    const dateISO = notifData.scheduledDate || new Date().toISOString().split('T')[0];
+
+    if (actionIdentifier === 'SCHED_APPROVE' || actionIdentifier.startsWith('SCHED_APPROVE')) {
+      try {
+        await approveScheduled(logId, schedId, dateISO);
+      } catch (e) {
+        console.error('[Background Notification] approveScheduled error:', e);
+      }
+    } else if (actionIdentifier === 'SCHED_REJECT' || actionIdentifier.startsWith('SCHED_REJECT')) {
+      try {
+        await rejectScheduled(logId, schedId, dateISO);
+      } catch (e) {
+        console.error('[Background Notification] rejectScheduled error:', e);
+      }
+    }
+  }
+});
+
+export async function registerBackgroundNotificationTask() {
+  if (isExpoGo) return;
+  try {
+    await Notifications.registerTaskAsync(BACKGROUND_NOTIF_TASK);
+  } catch (e) {
+    console.warn('[ScheduledExpenseEngine] Failed to register background notification task:', e);
+  }
+}
+
 export async function registerScheduledExpenseTask() {
   if (isExpoGo) {
     // In Expo Go, Background Fetch is not supported; foreground intervals and on-launch checks handle scheduling.
@@ -51,21 +93,66 @@ let _isCheckRunning = false;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // DELIVERED NOTIFICATION CLEANUP
+// Dismisses all notifications for a specific schedule
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+export async function dismissAllNotificationsForSchedule(schedId) {
+  if (!schedId) return;
+  try {
+    const presented = await Notifications.getPresentedNotificationsAsync();
+    const targetId = Number(schedId);
+    for (const n of presented) {
+      const id = n.request.identifier;
+      const data = n.request.content.data || {};
+      const numSchedId = Number(data.schedId || data.sched_id);
+      if (
+        id.startsWith(`sched_pending_${schedId}_`) ||
+        id.startsWith(`sched_trigger_${schedId}_`) ||
+        id.startsWith(`sched_created_${schedId}_`) ||
+        numSchedId === targetId
+      ) {
+        await Notifications.dismissNotificationAsync(id).catch(() => {});
+      }
+    }
+  } catch (e) {
+    console.warn('[ScheduledExpenseEngine] dismissAllNotificationsForSchedule error:', e);
+  }
+}
+
 // Dismisses stale approval notifications whose log action is no longer 'pending'.
 // Called every foreground event to keep the notification drawer clean.
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 async function dismissStaleApprovalNotifications(db) {
   try {
     const delivered = await Notifications.getPresentedNotificationsAsync();
     for (const n of delivered) {
-      if (!n.request.identifier.startsWith('sched_pending_')) continue;
-      const log = await db.getFirstAsync(
-        'SELECT action FROM scheduled_expense_log WHERE notification_id = ?',
-        [n.request.identifier]
-      );
-      // If the log action is resolved (approved/rejected/missed), dismiss from drawer
-      if (log && log.action !== 'pending') {
-        await Notifications.dismissNotificationAsync(n.request.identifier).catch(() => {});
+      const id = n.request.identifier;
+      const data = n.request.content.data || {};
+      const schedId = data.schedId || data.sched_id;
+
+      if (
+        id.startsWith('sched_pending_') || 
+        id.startsWith('sched_trigger_') || 
+        data.type === 'sched_approval' || 
+        data.type === 'sched_trigger'
+      ) {
+        let log = null;
+        if (id.startsWith('sched_pending_')) {
+          log = await db.getFirstAsync(
+            'SELECT action FROM scheduled_expense_log WHERE notification_id = ?',
+            [id]
+          );
+        }
+        if (!log && schedId) {
+          log = await db.getFirstAsync(
+            `SELECT action FROM scheduled_expense_log 
+             WHERE scheduled_expense_id = ? 
+             ORDER BY scheduled_date DESC, id DESC LIMIT 1`,
+            [schedId]
+          );
+        }
+        // If the log action is resolved (approved/rejected/missed), dismiss from drawer
+        if (log && log.action !== 'pending') {
+          await Notifications.dismissNotificationAsync(id).catch(() => {});
+        }
       }
     }
   } catch (e) {
@@ -92,6 +179,23 @@ export async function checkAndProcessScheduled() {
 
     // ── CLEANUP: Dismiss stale delivered approval notifications ──────────────
     await dismissStaleApprovalNotifications(db);
+
+    // Fetch presented notifications once to check for active notifications
+    const presented = await Notifications.getPresentedNotificationsAsync().catch(() => []);
+    const presentedSchedIds = new Set();
+    const presentedNotifMap = new Map();
+    for (const n of presented) {
+      const sId = n.request.content.data?.schedId || n.request.content.data?.sched_id;
+      if (sId) {
+        presentedSchedIds.add(Number(sId));
+        presentedNotifMap.set(Number(sId), n.request.identifier);
+      }
+      const match = n.request.identifier.match(/^sched_(?:trigger|pending)_(\d+)_/);
+      if (match) {
+        presentedSchedIds.add(Number(match[1]));
+        presentedNotifMap.set(Number(match[1]), n.request.identifier);
+      }
+    }
 
     // 1. Process today's scheduled expenses
     // IDEMPOTENCY GATE: last_notified_date guards against re-firing notifications
@@ -125,6 +229,21 @@ export async function checkAndProcessScheduled() {
       `, [se.id, todayISO]);
 
       if (existingLog) continue;
+
+      // IDEMPOTENCY: If notification is ALREADY presented in drawer today:
+      if (presentedSchedIds.has(se.id)) {
+        await db.runAsync(
+          'UPDATE scheduled_expenses SET last_notified_date = ? WHERE id = ?',
+          [todayISO, se.id]
+        );
+        await db.runAsync(
+          `INSERT OR IGNORE INTO scheduled_expense_log 
+             (scheduled_expense_id, scheduled_date, scheduled_time, action, amount, notification_id)
+           VALUES (?, ?, ?, 'pending', ?, ?)`,
+          [se.id, todayISO, se.scheduled_time, se.amount, presentedNotifMap.get(se.id) || null]
+        );
+        continue; // Skip sending duplicate notification
+      }
 
       if (se.auto_create === 1) {
         await autoCreateExpense(se, todayISO);
@@ -297,6 +416,7 @@ async function sendApprovalNotification(se, todayISO) {
       data: {
         type: 'sched_approval',
         schedId: se.id,
+        sched_id: se.id,
         logId,
         scheduledDate: todayISO,
       },
@@ -381,13 +501,15 @@ export async function approveScheduled(logId, schedId = null, dateISO = null) {
       [txId, resolvedLogId]
     );
 
-    // Update last_created_date
+    // Update last_created_date and last_notified_date
     await db.runAsync(
-      `UPDATE scheduled_expenses SET last_created_date = ?, updated_at = datetime('now') WHERE id = ?`,
-      [log.scheduled_date, se.id]
+      `UPDATE scheduled_expenses SET last_created_date = ?, last_notified_date = ?, updated_at = datetime('now') WHERE id = ?`,
+      [log.scheduled_date, log.scheduled_date, se.id]
     );
 
-    // ── Dismiss the approval notification from the drawer (Bug 3 fix) ────────
+    // ── Dismiss ALL approval notifications for this schedule from the drawer ──
+    await dismissAllNotificationsForSchedule(se.id);
+
     if (log.notification_id) {
       // Cancel if still scheduled (future trigger)
       await Notifications.cancelScheduledNotificationAsync(log.notification_id).catch(() => {});
@@ -456,7 +578,19 @@ export async function rejectScheduled(logId, schedId = null, dateISO = null) {
       [resolvedLogId]
     );
 
-    // ── Dismiss the approval notification from the drawer (Bug 3 fix) ────────
+    const targetSchedId = schedId || log.scheduled_expense_id;
+    if (targetSchedId && log.scheduled_date) {
+      await db.runAsync(
+        `UPDATE scheduled_expenses SET last_notified_date = ?, updated_at = datetime('now') WHERE id = ?`,
+        [log.scheduled_date, targetSchedId]
+      );
+    }
+
+    // ── Dismiss ALL approval notifications for this schedule from the drawer ──
+    if (targetSchedId) {
+      await dismissAllNotificationsForSchedule(targetSchedId);
+    }
+
     if (log.notification_id) {
       await Notifications.cancelScheduledNotificationAsync(log.notification_id).catch(() => {});
       await Notifications.dismissNotificationAsync(log.notification_id).catch(() => {});
@@ -501,7 +635,11 @@ export async function scheduleNotificationsForExpense(se) {
           ? `₹${se.amount} scheduled expense is due`
           : `₹${se.amount} scheduled expense is due. Tap to approve or reject`,
         sound: true,
-        data: { type: 'sched_trigger', schedId: se.id },
+        data: { 
+          type: 'sched_trigger', 
+          schedId: se.id,
+          sched_id: se.id 
+        },
         categoryIdentifier: se.auto_create === 0 ? 'SCHED_APPROVAL_ACTIONS' : undefined,
         channelId: 'scheduled-expenses',
       },
@@ -526,12 +664,7 @@ export async function cancelNotificationsForExpense(schedId) {
       }
     }
     // Also dismiss any delivered approval notifications for this schedule
-    const delivered = await Notifications.getPresentedNotificationsAsync();
-    for (const notif of delivered) {
-      if (notif.request.identifier.startsWith(`sched_pending_${schedId}_`)) {
-        await Notifications.dismissNotificationAsync(notif.request.identifier).catch(() => {});
-      }
-    }
+    await dismissAllNotificationsForSchedule(schedId);
   } catch (e) {
     console.warn('cancelNotificationsForExpense failed:', e);
   }

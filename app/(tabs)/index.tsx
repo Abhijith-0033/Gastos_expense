@@ -518,7 +518,7 @@ function DashboardContent() {
                   idx !== recentTransactions.length - 1 && styles.statementRowBorder
                 ]}
                 activeOpacity={0.7}
-                onPress={() => router.push({ pathname: '/edit-transaction', params: { id: tx.id } })}
+                onPress={() => router.push({ pathname: '/transaction-detail' as any, params: { id: tx.id } })}
               >
                 <View style={[styles.statementIconCircle, { backgroundColor: iconBg }]}>
                   {isIncome ? (

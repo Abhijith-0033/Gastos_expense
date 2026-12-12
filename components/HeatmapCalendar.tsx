@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, getDay } from 'date-fns';
 import { Colors } from '../constants/Theme';
 import { Transaction } from '../services/database';
@@ -12,8 +12,7 @@ interface HeatmapCalendarProps {
     upcomingBills?: Array<{ due_date: string; amount?: number; name?: string; status?: string }>;
 }
 
-const screenWidth = Dimensions.get('window').width;
-const cellSize = (screenWidth - 40) / 7; // 40 = padding
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({ 
     month, 
@@ -53,11 +52,33 @@ export const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({
         return map;
     }, [upcomingBills]);
 
-    // 3. Generate Days
-    const days = useMemo(() => {
+    // 3. Generate Week Rows (7 columns per row)
+    const weeks = useMemo(() => {
         const start = startOfMonth(month);
         const end = endOfMonth(month);
-        return eachDayOfInterval({ start, end });
+        const daysInMonth = eachDayOfInterval({ start, end });
+        const startDayIndex = getDay(start); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+
+        const cells: (Date | null)[] = [];
+        for (let i = 0; i < startDayIndex; i++) {
+            cells.push(null);
+        }
+        for (const day of daysInMonth) {
+            cells.push(day);
+        }
+        const remainder = cells.length % 7;
+        if (remainder !== 0) {
+            const trailing = 7 - remainder;
+            for (let i = 0; i < trailing; i++) {
+                cells.push(null);
+            }
+        }
+
+        const rows: (Date | null)[][] = [];
+        for (let i = 0; i < cells.length; i += 7) {
+            rows.push(cells.slice(i, i + 7));
+        }
+        return rows;
     }, [month]);
 
     // 4. Get Color Intensity
@@ -80,55 +101,66 @@ export const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({
 
     const isSelected = (date: Date) => isSameDay(date, selectedDate);
 
-    // Padding for start of month
-    const startDay = getDay(startOfMonth(month)); // 0 = Sunday
-    const emptyDays = Array(startDay).fill(null);
-
     return (
         <View style={styles.container}>
-            <View style={styles.grid}>
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
-                    <Text key={i} style={styles.dayLabel}>{d}</Text>
+            {/* Weekday Header Row */}
+            <View style={styles.weekdayRow}>
+                {WEEKDAYS.map((d, i) => (
+                    <View key={i} style={styles.colContainer}>
+                        <Text style={styles.dayLabel}>{d}</Text>
+                    </View>
                 ))}
-
-                {emptyDays.map((_, i) => (
-                    <View key={`empty-${i}`} style={styles.cell} />
-                ))}
-
-                {days.map((day: Date, i: number) => {
-                    const dayKey = format(day, 'yyyy-MM-dd');
-                    const hasUpcoming = (upcomingMap.get(dayKey) || 0) > 0;
-                    const isDarkCell = ((dailyMap.get(dayKey) || 0) / (maxSpend || 1)) > 0.4;
-
-                    return (
-                        <TouchableOpacity
-                            key={i}
-                            style={[
-                                styles.cell,
-                                { backgroundColor: getIntensityColor(day) },
-                                isSelected(day) && styles.selectedCell
-                            ]}
-                            onPress={() => onDayPress(day)}
-                        >
-                            <Text style={[
-                                styles.dayText,
-                                isSelected(day) && styles.selectedDayText,
-                                dailyMap.get(dayKey) ? { color: Colors.gray[900] } : { color: Colors.gray[400] },
-                                isDarkCell && { color: 'white' }
-                            ]}>
-                                {format(day, 'd')}
-                            </Text>
-
-                            {hasUpcoming && (
-                                <View style={[
-                                    styles.upcomingDot,
-                                    isDarkCell && { backgroundColor: '#38BDF8' }
-                                ]} />
-                            )}
-                        </TouchableOpacity>
-                    );
-                })}
             </View>
+
+            {/* Calendar Weeks */}
+            {weeks.map((week, wIdx) => (
+                <View key={`week-${wIdx}`} style={styles.weekRow}>
+                    {week.map((day, dIdx) => {
+                        if (!day) {
+                            return <View key={`empty-${wIdx}-${dIdx}`} style={styles.colContainer} />;
+                        }
+
+                        const dayKey = format(day, 'yyyy-MM-dd');
+                        const hasUpcoming = (upcomingMap.get(dayKey) || 0) > 0;
+                        const isDarkCell = ((dailyMap.get(dayKey) || 0) / (maxSpend || 1)) > 0.4;
+                        const isDaySelected = isSelected(day);
+
+                        return (
+                            <View key={dayKey} style={styles.colContainer}>
+                                <TouchableOpacity
+                                    style={[
+                                        styles.cell,
+                                        { backgroundColor: getIntensityColor(day) },
+                                        isDaySelected && styles.selectedCell,
+                                    ]}
+                                    onPress={() => onDayPress(day)}
+                                    activeOpacity={0.7}
+                                >
+                                    <Text
+                                        style={[
+                                            styles.dayText,
+                                            isDaySelected && styles.selectedDayText,
+                                            dailyMap.get(dayKey) ? { color: Colors.gray[900] } : { color: Colors.gray[400] },
+                                            isDarkCell && { color: 'white' },
+                                        ]}
+                                    >
+                                        {format(day, 'd')}
+                                    </Text>
+
+                                    {hasUpcoming && (
+                                        <View
+                                            style={[
+                                                styles.upcomingDot,
+                                                isDarkCell && { backgroundColor: '#38BDF8' },
+                                            ]}
+                                        />
+                                    )}
+                                </TouchableOpacity>
+                            </View>
+                        );
+                    })}
+                </View>
+            ))}
 
             <View style={styles.legend}>
                 <View style={styles.upcomingLegendItem}>
@@ -152,31 +184,38 @@ const styles = StyleSheet.create({
     container: {
         marginBottom: 20,
     },
-    grid: {
+    weekdayRow: {
         flexDirection: 'row',
-        flexWrap: 'wrap',
+        marginBottom: 8,
+    },
+    weekRow: {
+        flexDirection: 'row',
+        marginBottom: 4,
+    },
+    colContainer: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 2,
     },
     dayLabel: {
-        width: cellSize,
         textAlign: 'center',
-        marginBottom: 8,
         color: Colors.gray[500],
         fontSize: 12,
         fontWeight: '600',
     },
     cell: {
-        width: cellSize,
-        height: cellSize * 0.8, // Slightly shorter for density
+        width: '100%',
+        aspectRatio: 1.15,
         justifyContent: 'center',
         alignItems: 'center',
-        marginBottom: 4,
         borderRadius: 8,
         borderWidth: 2,
         borderColor: 'transparent',
     },
     selectedCell: {
-        borderColor: Colors.warning[500], // Highlight border for selection
-        transform: [{ scale: 1.1 }],
+        borderColor: Colors.warning[500],
+        transform: [{ scale: 1.06 }],
         zIndex: 1,
     },
     dayText: {

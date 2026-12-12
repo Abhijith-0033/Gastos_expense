@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator , Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, ChevronLeft, ChevronRight, List, Calendar as CalIcon } from 'lucide-react-native';
 import { Colors, Typography, Layout, SemanticColors } from '../../constants/Theme';
 import { formatCurrency } from '../../utils/currency';
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, getDay } from 'date-fns';
 import { getFutureEvents, groupEventsByDate, groupEventsByWeek, FutureEvent } from '../../services/futurecalendar/FutureCalendarEngine';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const cellSize = (SCREEN_WIDTH - 40) / 7;
 
 // Color map for event types
 const TYPE_COLORS: Record<FutureEvent['type'], string> = {
@@ -45,15 +42,34 @@ function FutureCalendarContent() {
     setCurrentMonth(prev => dir > 0 ? addMonths(prev, 1) : subMonths(prev, 1));
   };
 
-  // Calendar grid data
-  const days = useMemo(() => {
+  // Calendar grid data chunked into 7-day weeks
+  const weeks = useMemo(() => {
     const start = startOfMonth(currentMonth);
     const end = endOfMonth(currentMonth);
-    return eachDayOfInterval({ start, end });
-  }, [currentMonth]);
+    const daysInMonth = eachDayOfInterval({ start, end });
+    const startDayIndex = getDay(start); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
 
-  const startDay = getDay(startOfMonth(currentMonth));
-  const emptyDays = Array(startDay).fill(null);
+    const cells: (Date | null)[] = [];
+    for (let i = 0; i < startDayIndex; i++) {
+      cells.push(null);
+    }
+    for (const day of daysInMonth) {
+      cells.push(day);
+    }
+    const remainder = cells.length % 7;
+    if (remainder !== 0) {
+      const trailing = 7 - remainder;
+      for (let i = 0; i < trailing; i++) {
+        cells.push(null);
+      }
+    }
+
+    const rows: (Date | null)[][] = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      rows.push(cells.slice(i, i + 7));
+    }
+    return rows;
+  }, [currentMonth]);
 
   const selectedDayEvents = selectedDate ? (eventsByDate[selectedDate] || []) : [];
 
@@ -136,35 +152,59 @@ function FutureCalendarContent() {
             </View>
 
             {/* Calendar grid */}
-            <View style={styles.calendarGrid}>
-              {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d, i) => (
-                <Text key={i} style={styles.dayLabel}>{d}</Text>
-              ))}
-              {emptyDays.map((_, i) => <View key={`e${i}`} style={styles.dayCell} />)}
-              {days.map((day: Date, i: number) => {
-                const dateStr = format(day, 'yyyy-MM-dd');
-                const dayEvts = eventsByDate[dateStr] || [];
-                const isSelected = selectedDate === dateStr;
-                const isToday = isSameDay(day, new Date());
-                const dots = dayEvts.slice(0, 3).map(e => e.color);
+            <View style={styles.calendarContainer}>
+              <View style={styles.weekdayRow}>
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
+                  <View key={i} style={styles.colContainer}>
+                    <Text style={styles.dayLabel}>{d}</Text>
+                  </View>
+                ))}
+              </View>
 
-                return (
-                  <TouchableOpacity
-                    key={i}
-                    style={[styles.dayCell, isToday && styles.dayCellToday, isSelected && styles.dayCellSelected]}
-                    onPress={() => setSelectedDate(isSelected ? null : dateStr)}
-                  >
-                    <Text style={[styles.dayNumber, isToday && styles.dayNumberToday, isSelected && styles.dayNumberSelected]}>
-                      {format(day, 'd')}
-                    </Text>
-                    <View style={styles.dotRow}>
-                      {dots.map((color, di) => (
-                        <View key={di} style={[styles.dot, { backgroundColor: color }]} />
-                      ))}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
+              {weeks.map((week, wIdx) => (
+                <View key={`week-${wIdx}`} style={styles.weekRow}>
+                  {week.map((day, dIdx) => {
+                    if (!day) {
+                      return <View key={`empty-${wIdx}-${dIdx}`} style={styles.colContainer} />;
+                    }
+
+                    const dateStr = format(day, 'yyyy-MM-dd');
+                    const dayEvts = eventsByDate[dateStr] || [];
+                    const isSelected = selectedDate === dateStr;
+                    const isToday = isSameDay(day, new Date());
+                    const dots = dayEvts.slice(0, 3).map(e => e.color);
+
+                    return (
+                      <View key={dateStr} style={styles.colContainer}>
+                        <TouchableOpacity
+                          style={[
+                            styles.dayCell,
+                            isToday && styles.dayCellToday,
+                            isSelected && styles.dayCellSelected,
+                          ]}
+                          onPress={() => setSelectedDate(isSelected ? null : dateStr)}
+                          activeOpacity={0.7}
+                        >
+                          <Text
+                            style={[
+                              styles.dayNumber,
+                              isToday && styles.dayNumberToday,
+                              isSelected && styles.dayNumberSelected,
+                            ]}
+                          >
+                            {format(day, 'd')}
+                          </Text>
+                          <View style={styles.dotRow}>
+                            {dots.map((color, di) => (
+                              <View key={di} style={[styles.dot, { backgroundColor: color }]} />
+                            ))}
+                          </View>
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })}
+                </View>
+              ))}
             </View>
 
             {/* Month summary */}
@@ -251,15 +291,18 @@ const styles = StyleSheet.create({
   monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16 },
   navBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: Colors.white, justifyContent: 'center', alignItems: 'center', ...Layout.shadows.sm },
   monthText: { fontSize: Typography.size.md, fontFamily: Typography.family.bold, color: Colors.gray[900] },
-  calendarGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 },
-  dayLabel: { width: cellSize, textAlign: 'center', marginBottom: 8, color: Colors.gray[500], fontSize: 12, fontFamily: Typography.family.medium },
-  dayCell: { width: cellSize, height: cellSize * 0.9, justifyContent: 'center', alignItems: 'center', marginBottom: 4, borderRadius: 8, borderWidth: 2, borderColor: 'transparent' },
+  calendarContainer: { paddingHorizontal: 16, marginBottom: 8 },
+  weekdayRow: { flexDirection: 'row', marginBottom: 8 },
+  weekRow: { flexDirection: 'row', marginBottom: 4 },
+  colContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  dayLabel: { textAlign: 'center', color: Colors.gray[500], fontSize: 12, fontFamily: Typography.family.medium },
+  dayCell: { width: '100%', aspectRatio: 1.1, justifyContent: 'center', alignItems: 'center', borderRadius: 8, borderWidth: 2, borderColor: 'transparent' },
   dayCellToday: { borderColor: Colors.primary[600] },
   dayCellSelected: { backgroundColor: Colors.primary[100], borderColor: Colors.primary[500] },
   dayNumber: { fontSize: 13, fontFamily: Typography.family.medium, color: Colors.gray[800] },
   dayNumberToday: { color: Colors.primary[600], fontFamily: Typography.family.bold },
   dayNumberSelected: { color: Colors.primary[700], fontFamily: Typography.family.bold },
-  dotRow: { flexDirection: 'row', gap: 2, marginTop: 2 },
+  dotRow: { flexDirection: 'row', gap: 2, marginTop: 2, height: 4 },
   dot: { width: 4, height: 4, borderRadius: 2 },
   monthSummaryCard: { margin: 16, backgroundColor: Colors.white, borderRadius: Layout.radius.lg, padding: 20, ...Layout.shadows.sm },
   monthSummaryTitle: { fontSize: Typography.size.sm, color: Colors.gray[500], fontFamily: Typography.family.medium, marginBottom: 8 },

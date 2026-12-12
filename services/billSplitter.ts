@@ -1,10 +1,18 @@
 
 import { initDatabase, getDatabase } from './database';
+import {
+    toPaise,
+    calcBalances,
+    simplifyDebts,
+    BalancePaise,
+    SettlementPaise,
+} from './billSplitterEngine';
 
 export interface BillGroup {
     id: number;
     name: string;
     description?: string;
+    emoji?: string;
     created_at: number;
     last_updated: number;
     is_archived: number; // 0 or 1
@@ -14,7 +22,13 @@ export interface BillGroupMember {
     id: number;
     group_id: number;
     name: string;
+    upi_id?: string;
     created_at: number;
+}
+
+export interface MultiPayerEntry {
+    memberId: number;
+    amountPaise: number; // how much this person paid in paise
 }
 
 export interface BillExpense {
@@ -23,6 +37,9 @@ export interface BillExpense {
     title: string;
     amount: number;
     paid_by_member_id: number;
+    multi_payer?: string; // JSON string of MultiPayerEntry[] or null
+    category?: string;
+    split_mode?: string; // 'equal' | 'exact' | 'shares'
     date: number;
     notes?: string;
     created_at: number;
@@ -59,6 +76,19 @@ export interface SettlementTransaction {
     amount: number;
 }
 
+export interface SettlementPayment {
+    id: number;
+    group_id: number;
+    from_member_id: number;
+    to_member_id: number;
+    from_member_name?: string;
+    to_member_name?: string;
+    amount_paise: number;
+    method: 'cash' | 'upi';
+    date: number;
+    created_at: number;
+}
+
 // --- Groups ---
 
 export const getGroups = async (includeArchived = false): Promise<BillGroup[]> => {
@@ -76,24 +106,24 @@ export const getGroupById = async (id: number): Promise<BillGroup | null> => {
     return await db.getFirstAsync<BillGroup>('SELECT * FROM bill_groups WHERE id = ?', [id]);
 };
 
-export const addGroup = async (name: string, description?: string): Promise<number> => {
+export const addGroup = async (name: string, description?: string, emoji = '🧾'): Promise<number> => {
     await initDatabase();
     const db = getDatabase();
     const timestamp = Date.now();
     const res = await db.runAsync(
-        'INSERT INTO bill_groups (name, description, created_at, last_updated, is_archived) VALUES (?, ?, ?, ?, 0)',
-        [name, description || null, timestamp, timestamp]
+        'INSERT INTO bill_groups (name, description, emoji, created_at, last_updated, is_archived) VALUES (?, ?, ?, ?, ?, 0)',
+        [name, description || null, emoji || '🧾', timestamp, timestamp]
     );
     return res.lastInsertRowId;
 };
 
-export const updateGroup = async (id: number, name: string, description?: string) => {
+export const updateGroup = async (id: number, name: string, description?: string, emoji = '🧾') => {
     await initDatabase();
     const db = getDatabase();
     const timestamp = Date.now();
     await db.runAsync(
-        'UPDATE bill_groups SET name = ?, description = ?, last_updated = ? WHERE id = ?',
-        [name, description || null, timestamp, id]
+        'UPDATE bill_groups SET name = ?, description = ?, emoji = ?, last_updated = ? WHERE id = ?',
+        [name, description || null, emoji || '🧾', timestamp, id]
     );
 };
 
@@ -122,13 +152,13 @@ export const getGroupMembers = async (groupId: number): Promise<BillGroupMember[
     return await db.getAllAsync<BillGroupMember>('SELECT * FROM bill_group_members WHERE group_id = ? ORDER BY id ASC', [groupId]);
 };
 
-export const addMember = async (groupId: number, name: string) => {
+export const addMember = async (groupId: number, name: string, upiId?: string) => {
     await initDatabase();
     const db = getDatabase();
     const timestamp = Date.now();
     await db.runAsync(
-        'INSERT INTO bill_group_members (group_id, name, created_at) VALUES (?, ?, ?)',
-        [groupId, name, timestamp]
+        'INSERT INTO bill_group_members (group_id, name, upi_id, created_at) VALUES (?, ?, ?, ?)',
+        [groupId, name, upiId || null, timestamp]
     );
     // Update group timestamp
     await db.runAsync('UPDATE bill_groups SET last_updated = ? WHERE id = ?', [timestamp, groupId]);
@@ -140,12 +170,15 @@ export const updateMemberName = async (id: number, name: string) => {
     await db.runAsync('UPDATE bill_group_members SET name = ? WHERE id = ?', [name, id]);
 };
 
+export const updateMemberUpi = async (id: number, upiId: string | null) => {
+    await initDatabase();
+    const db = getDatabase();
+    await db.runAsync('UPDATE bill_group_members SET upi_id = ? WHERE id = ?', [upiId || null, id]);
+};
+
 export const deleteMember = async (id: number) => {
     await initDatabase();
     const db = getDatabase();
-    // Check for expenses first? UI should handle validation, but DB cascade will delete expenses involved?
-    // Actually, if a member is deleted, their expenses/splits might become orphaned or deleted.
-    // Best to rely on UI preventing deletion if they have balance.
     await db.runAsync('DELETE FROM bill_group_members WHERE id = ?', [id]);
 };
 
@@ -181,6 +214,9 @@ export interface CreateExpenseParams {
     title: string;
     amount: number;
     paidByMemberId: number;
+    multiPayers?: MultiPayerEntry[];
+    category?: string;
+    splitMode?: 'equal' | 'exact' | 'shares';
     date: number;
     notes?: string;
     splits: { memberId: number; amount: number }[];
@@ -195,8 +231,19 @@ export const addExpense = async (params: CreateExpenseParams) => {
         await db.withTransactionAsync(async () => {
             // 1. Create Expense
             const res = await db.runAsync(
-                'INSERT INTO bill_expenses (group_id, title, amount, paid_by_member_id, date, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                [params.groupId, params.title, params.amount, params.paidByMemberId, params.date, params.notes || null, timestamp]
+                'INSERT INTO bill_expenses (group_id, title, amount, paid_by_member_id, multi_payer, category, split_mode, date, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [
+                    params.groupId,
+                    params.title,
+                    params.amount,
+                    params.paidByMemberId,
+                    params.multiPayers ? JSON.stringify(params.multiPayers) : null,
+                    params.category || 'other',
+                    params.splitMode || 'equal',
+                    params.date,
+                    params.notes || null,
+                    timestamp
+                ]
             );
             const expenseId = res.lastInsertRowId;
 
@@ -247,8 +294,18 @@ export const updateExpense = async (id: number, params: CreateExpenseParams) => 
         await db.withTransactionAsync(async () => {
             // 1. Update Expense
             await db.runAsync(
-                'UPDATE bill_expenses SET title = ?, amount = ?, paid_by_member_id = ?, date = ?, notes = ? WHERE id = ?',
-                [params.title, params.amount, params.paidByMemberId, params.date, params.notes || null, id]
+                'UPDATE bill_expenses SET title = ?, amount = ?, paid_by_member_id = ?, multi_payer = ?, category = ?, split_mode = ?, date = ?, notes = ? WHERE id = ?',
+                [
+                    params.title,
+                    params.amount,
+                    params.paidByMemberId,
+                    params.multiPayers ? JSON.stringify(params.multiPayers) : null,
+                    params.category || 'other',
+                    params.splitMode || 'equal',
+                    params.date,
+                    params.notes || null,
+                    id
+                ]
             );
 
             // 2. Delete Old Splits
@@ -286,60 +343,108 @@ export const deleteExpense = async (id: number) => {
     }
 };
 
-// --- Settlement Internal Logic ---
+// --- Settlement Payments ---
 
-export const calculateBalances = async (groupId: number): Promise<Balance[]> => {
+export const addSettlementPayment = async (
+    groupId: number,
+    fromMemberId: number,
+    toMemberId: number,
+    amountPaise: number,
+    method: 'cash' | 'upi' = 'cash',
+    date = Date.now()
+): Promise<number> => {
+    await initDatabase();
+    const db = getDatabase();
+    const timestamp = Date.now();
+    const res = await db.runAsync(
+        'INSERT INTO bill_settlement_payments (group_id, from_member_id, to_member_id, amount_paise, method, date, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [groupId, fromMemberId, toMemberId, Math.round(amountPaise), method, date, timestamp]
+    );
+    await db.runAsync('UPDATE bill_groups SET last_updated = ? WHERE id = ?', [timestamp, groupId]);
+    return res.lastInsertRowId;
+};
+
+export const getSettlementPayments = async (groupId: number): Promise<SettlementPayment[]> => {
+    await initDatabase();
+    const db = getDatabase();
+    return await db.getAllAsync<SettlementPayment>(`
+        SELECT p.*, m1.name as from_member_name, m2.name as to_member_name
+        FROM bill_settlement_payments p
+        JOIN bill_group_members m1 ON p.from_member_id = m1.id
+        JOIN bill_group_members m2 ON p.to_member_id = m2.id
+        WHERE p.group_id = ?
+        ORDER BY p.date DESC, p.created_at DESC
+    `, [groupId]);
+};
+
+export const deleteSettlementPayment = async (id: number): Promise<void> => {
+    await initDatabase();
+    const db = getDatabase();
+    const payment = await db.getFirstAsync<{ group_id: number }>('SELECT group_id FROM bill_settlement_payments WHERE id = ?', [id]);
+    await db.runAsync('DELETE FROM bill_settlement_payments WHERE id = ?', [id]);
+    if (payment) {
+        await db.runAsync('UPDATE bill_groups SET last_updated = ? WHERE id = ?', [Date.now(), payment.group_id]);
+    }
+};
+
+// --- Settlement Internal Logic with Paise Precision ---
+
+export const calculateBalancesPaise = async (groupId: number): Promise<BalancePaise[]> => {
     const members = await getGroupMembers(groupId);
     const expenses = await getGroupExpenses(groupId);
+    const payments = await getSettlementPayments(groupId);
 
-    const spent: Record<number, number> = {};
-    const share: Record<number, number> = {};
-
-    // Initialize all members with 0
-    members.forEach(m => {
-        const id = Number(m.id);
-        spent[id] = 0;
-        share[id] = 0;
-    });
-
-    // Process Expenses
-    expenses.forEach(exp => {
-        const payerId = Number(exp.paid_by_member_id);
-        const expAmount = Number(exp.amount) || 0;
-
-        if (spent[payerId] !== undefined) {
-            spent[payerId] += expAmount;
+    const expenseInputs = expenses.map(e => {
+        let paidPaise: Record<number, number> = {};
+        if (e.multi_payer) {
+            try {
+                const parsed: MultiPayerEntry[] = JSON.parse(e.multi_payer);
+                parsed.forEach(p => {
+                    paidPaise[p.memberId] = (paidPaise[p.memberId] || 0) + p.amountPaise;
+                });
+            } catch (_err) {
+                paidPaise[e.paid_by_member_id] = toPaise(e.amount);
+            }
         } else {
-            spent[payerId] = expAmount;
+            paidPaise[e.paid_by_member_id] = toPaise(e.amount);
         }
 
-        if (Array.isArray(exp.splits)) {
-            exp.splits.forEach(split => {
-                const sMemberId = Number(split.member_id);
-                const sAmount = Number(split.amount) || 0;
-                if (share[sMemberId] !== undefined) {
-                    share[sMemberId] += sAmount;
-                } else {
-                    share[sMemberId] = sAmount;
-                }
+        const sharesPaise: Record<number, number> = {};
+        if (Array.isArray(e.splits)) {
+            e.splits.forEach(s => {
+                sharesPaise[s.member_id] = (sharesPaise[s.member_id] || 0) + toPaise(s.amount);
             });
         }
+
+        return { paidPaise, sharesPaise };
     });
 
-    return members.map(m => {
-        const id = Number(m.id);
-        const totalSpent = spent[id] || 0;
-        const totalShare = share[id] || 0;
-        const netAmount = totalSpent - totalShare;
+    const paymentInputs = payments.map(p => ({
+        fromId: p.from_member_id,
+        toId: p.to_member_id,
+        amountPaise: p.amount_paise,
+    }));
 
-        return {
-            member_id: id,
-            member_name: m.name,
-            total_spent: totalSpent,
-            total_share: totalShare,
-            amount: Number(netAmount.toFixed(2))
-        };
-    });
+    return calcBalances(
+        members.map(m => ({ id: m.id, name: m.name })),
+        expenseInputs,
+        paymentInputs
+    );
+};
+
+export const calculateSettlementsPaise = (balances: BalancePaise[]): SettlementPaise[] => {
+    return simplifyDebts(balances);
+};
+
+export const calculateBalances = async (groupId: number): Promise<Balance[]> => {
+    const paiseList = await calculateBalancesPaise(groupId);
+    return paiseList.map(b => ({
+        member_id: b.memberId,
+        member_name: b.memberName,
+        total_spent: b.paidPaise / 100,
+        total_share: b.sharePaise / 100,
+        amount: Number((b.netPaise / 100).toFixed(2)),
+    }));
 };
 
 // Minimal Transaction Algorithm (Greedy)
@@ -389,7 +494,7 @@ export const generateBillGroupShareSummary = async (groupId: number): Promise<st
 
     const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
 
-    let text = `🧾 *Bill Split Summary: ${group.name}*\n`;
+    let text = `${group.emoji || '🧾'} *Bill Split Summary: ${group.name}*\n`;
     if (group.description) text += `${group.description}\n`;
     text += `─────────────\n`;
     text += `💰 Total Expenses: ₹${totalSpent.toLocaleString('en-IN')}\n\n`;
@@ -580,7 +685,7 @@ export const generateBillGroupPdfHtml = async (groupId: number): Promise<string>
         <body>
             <div class="header">
                 <div>
-                    <h1 class="title">${group.name}</h1>
+                    <h1 class="title">${group.emoji || '🧾'} ${group.name}</h1>
                     <p class="subtitle">${group.description || 'Bill Split & Expense Summary'}</p>
                 </div>
                 <div class="meta">

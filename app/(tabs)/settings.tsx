@@ -1,18 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { TabErrorFallback } from '../../components/ErrorBoundary';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, Switch, Linking } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, Switch, Linking, Pressable } from 'react-native';
 import { useRouter, Link } from 'expo-router';
 import { ChevronRight, Wallet, Tag, Database, Bell, FileUp, FileDown, FileText, Info, Calendar, Users, Target, CalendarClock, RefreshCw, FileBarChart, Send, Lock, PiggyBank, Trash2, Palette, Mail } from 'lucide-react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { Colors, Typography, Layout } from '../../constants/Theme';
 import { checkReminderStatus, scheduleDailyReminder } from '../../services/notifications';
 import { exportData, exportCSV, restoreData } from '../../services/backup';
+import { COFFEE_CONFIG } from '../../src/support/coffeeConfig';
+import { useCoffeeSettings } from '../../src/support/useCoffeeSettings';
+import { BuyMeACoffeeIcon } from '../../src/support/BuyMeACoffeeIcon';
 
 function SettingsContent() {
     const router = useRouter();
     const { soundEnabled, setSoundEnabled } = useApp();
+    const { floatingEnabled, setFloatingEnabled } = useCoffeeSettings();
     const [reminderEnabled, setReminderEnabled] = useState(true);
 
     const handleBackupJSON = () => {
@@ -330,6 +335,45 @@ function SettingsContent() {
                 </TouchableOpacity>
             </View>
 
+            {/* Support Gastos Section */}
+            {COFFEE_CONFIG.ENABLED && (
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Support Gastos</Text>
+
+                    <Pressable
+                        style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+                        onPress={() => router.push('/support/coffee' as any)}
+                        accessibilityLabel="Buy Me a Coffee"
+                        accessibilityRole="button"
+                    >
+                        <View style={[styles.rowIcon, { backgroundColor: 'rgba(255,221,0,0.15)' }]}>
+                            <BuyMeACoffeeIcon size={20} color={Colors.gray[900]} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.rowText}>Buy Me a Coffee</Text>
+                            <Text style={styles.rowSubtext}>Support the developer</Text>
+                        </View>
+                        <ChevronRight size={20} color="#9ca3af" />
+                    </Pressable>
+
+                    <View style={[styles.row, { borderBottomWidth: 0 }]}>
+                        <View style={styles.rowIcon}>
+                            <BuyMeACoffeeIcon size={18} color={Colors.gray[500]} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.rowText}>Floating coffee button</Text>
+                            <Text style={styles.rowSubtext}>Quick access on every screen</Text>
+                        </View>
+                        <Switch
+                            value={floatingEnabled}
+                            onValueChange={setFloatingEnabled}
+                            trackColor={{ true: Colors.coffee, false: Colors.gray[200] }}
+                            thumbColor={Colors.white}
+                        />
+                    </View>
+                </View>
+            )}
+
             <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Application</Text>
 
@@ -364,7 +408,7 @@ function SettingsContent() {
                     </View>
                     <View style={{ flex: 1 }}>
                         <Text style={styles.rowText}>Version</Text>
-                        <Text style={{ fontSize: Typography.size.xs, color: Colors.gray[500], fontFamily: Typography.family.regular }}>3.5.0 (Build 45)</Text>
+                        <Text style={{ fontSize: Typography.size.xs, color: Colors.gray[500], fontFamily: Typography.family.regular }}>4.1.0 (Build 50)</Text>
                     </View>
                 </View>
             </View>

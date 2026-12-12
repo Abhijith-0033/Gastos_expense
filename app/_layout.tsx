@@ -25,6 +25,7 @@ import { startPolling, stopPolling, registerBackgroundTask } from '../telegram/T
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OnboardingTour } from '../components/OnboardingTour';
 import { getUserDisplayName } from '../services/onboardingState';
+import FloatingCoffeeButton from '../src/support/FloatingCoffeeButton';
 
 // Ignore non-fatal library deprecation / Expo Go environment warnings
 LogBox.ignoreLogs([
@@ -144,8 +145,9 @@ export default function RootLayout() {
 
         // Register and run scheduled expense check immediately
         try {
-          const { registerScheduledExpenseTask, checkAndProcessScheduled } = await import('../src/scheduled/ScheduledExpenseEngine');
+          const { registerScheduledExpenseTask, registerBackgroundNotificationTask, checkAndProcessScheduled } = await import('../src/scheduled/ScheduledExpenseEngine');
           await registerScheduledExpenseTask();
+          await registerBackgroundNotificationTask();
           await checkAndProcessScheduled();
           
           // Foreground polling for scheduled expenses
@@ -338,6 +340,13 @@ export default function RootLayout() {
   // This ensures action buttons (approve/reject) work during cold-start.
   useEffect(() => {
     const notifSub = Notifications.addNotificationResponseReceivedListener(handleNotificationResponse);
+    // Process any response that opened the app from killed/suspended state
+    Notifications.getLastNotificationResponseAsync().then(response => {
+      if (response) {
+        handleNotificationResponse(response);
+      }
+    }).catch(() => {});
+
     return () => {
       notifSub.remove();
     };
@@ -383,6 +392,7 @@ export default function RootLayout() {
                     <Stack.Screen name="add-transfer" options={{ headerShown: false, gestureEnabled: false }} />
                     <Stack.Screen name="add-income" options={{ headerShown: false, gestureEnabled: false }} />
                     <Stack.Screen name="edit-transaction" options={{ headerShown: false, gestureEnabled: false }} />
+                    <Stack.Screen name="transaction-detail" options={{ headerShown: false }} />
                   <Stack.Screen name="manage-categories" options={{ headerShown: false }} />
                   <Stack.Screen name="manage-income-sources" options={{ headerShown: false }} />
                   <Stack.Screen name="data-cleanup" options={{ headerShown: false }} />
@@ -435,6 +445,8 @@ export default function RootLayout() {
                   <Stack.Screen name="quick-guide" options={{ headerShown: false }} />
                   <Stack.Screen name="user-name" options={{ headerShown: false }} />
                   <Stack.Screen name="certificate" options={{ headerShown: false }} />
+                  <Stack.Screen name="support/coffee" options={{ headerShown: false }} />
+                  <Stack.Screen name="coffee" options={{ headerShown: false }} />
                   <Stack.Screen name="+not-found" />
                 </Stack>
                 <OnboardingTour 
@@ -452,6 +464,7 @@ export default function RootLayout() {
                     }
                   }} 
                 />
+                <FloatingCoffeeButton forceHide={showOnboarding} />
               </ErrorBoundary>
             </View>
           </ThemeProvider>

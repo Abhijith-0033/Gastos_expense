@@ -884,6 +884,51 @@ const runMigrations = async (db: SQLite.SQLiteDatabase) => {
     await setDbVersion(db, version);
   }
 
+  if (version < 17) {
+    // Version 17: Bill Splitter enhancements - Group emoji, member UPI ID, settlement payments table
+    try {
+      await db.execAsync(`ALTER TABLE bill_groups ADD COLUMN emoji TEXT DEFAULT '🧾';`);
+    } catch (_e) {}
+    try {
+      await db.execAsync(`ALTER TABLE bill_group_members ADD COLUMN upi_id TEXT DEFAULT NULL;`);
+    } catch (_e) {}
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS bill_settlement_payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        group_id INTEGER NOT NULL,
+        from_member_id INTEGER NOT NULL,
+        to_member_id INTEGER NOT NULL,
+        amount_paise INTEGER NOT NULL,
+        method TEXT DEFAULT 'cash',
+        date INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (group_id) REFERENCES bill_groups(id) ON DELETE CASCADE,
+        FOREIGN KEY (from_member_id) REFERENCES bill_group_members(id) ON DELETE CASCADE,
+        FOREIGN KEY (to_member_id) REFERENCES bill_group_members(id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_bill_settlements_group ON bill_settlement_payments(group_id);
+    `);
+
+    version = 17;
+    await setDbVersion(db, version);
+  }
+
+  if (version < 18) {
+    // Version 18: Bill Splitter enhancements - Expense category, split mode, multi-payer JSON
+    try {
+      await db.execAsync(`ALTER TABLE bill_expenses ADD COLUMN category TEXT DEFAULT 'other';`);
+    } catch (_e) {}
+    try {
+      await db.execAsync(`ALTER TABLE bill_expenses ADD COLUMN split_mode TEXT DEFAULT 'equal';`);
+    } catch (_e) {}
+    try {
+      await db.execAsync(`ALTER TABLE bill_expenses ADD COLUMN multi_payer TEXT DEFAULT NULL;`);
+    } catch (_e) {}
+
+    version = 18;
+    await setDbVersion(db, version);
+  }
+
   console.log(`Database migrated successfully to version ${version}`);
 };
 

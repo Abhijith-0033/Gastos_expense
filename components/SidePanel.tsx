@@ -242,7 +242,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({ visible, onClose, onNaviga
                     </ScrollView>
 
                     <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-                        <Text style={styles.versionText}>Gastos v3.9.0 (Build 49)</Text>
+                        <Text style={styles.versionText}>Gastos v4.1.0 (Build 50)</Text>
                     </View>
                 </Animated.View>
             </GestureDetector>

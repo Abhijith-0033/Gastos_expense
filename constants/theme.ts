@@ -76,6 +76,7 @@ export const Colors = {
   white: '#ffffff',
   black: '#000000',
   transparent: 'transparent',
+  coffee: '#FFDD00',
   // Legacy support
   light: {
     text: '#1A1A2E',
