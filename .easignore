@@ -1,0 +1,45 @@
+# Dependencies & VCS
+.git/
+node_modules/
+
+# Expo / Build outputs
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+/ios
+/android
+
+# Native & keys
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+
+# Metro & debug
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# OS / Misc
+.DS_Store
+.env*.local
+*.tsbuildinfo
+app-example
+.vscode/
+
+# Not needed inside the Android app bundle
+assets/store_screenshots/
+assets/readme/
+icon_114.png
+icon_512.png
+telegram-server/
+README.md
+INSTALL_GUIDE.md
+test-schema.js
+sonar-project.properties

@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-4.1.0-EA1F59?style=flat-square" alt="Version 4.1.0" />
-  <img src="https://img.shields.io/badge/build-50-333333?style=flat-square" alt="Build 50" />
+  <a href="https://github.com/Abhijith-0033/Gastos_expense/releases/latest"><img src="https://img.shields.io/github/v/release/Abhijith-0033/Gastos_expense?style=flat-square&label=release&color=EA1F59" alt="Latest release" /></a>
+  <a href="https://github.com/Abhijith-0033/Gastos_expense/releases"><img src="https://img.shields.io/github/downloads/Abhijith-0033/Gastos_expense/total?style=flat-square&color=333333" alt="Downloads" /></a>
   <img src="https://img.shields.io/badge/Expo-SDK%2054-000020?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 54" />
   <img src="https://img.shields.io/badge/React%20Native-0.81-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React Native 0.81" />
   <img src="https://img.shields.io/badge/Android-edge--to--edge-34C759?style=flat-square&logo=android&logoColor=white" alt="Android" />
@@ -21,9 +21,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Abhijith-0033/Gastos_expense/releases">Releases</a> ·
   <a href="#at-a-glance">At a glance</a> ·
   <a href="#what-gastos-does">Features</a> ·
   <a href="#screens">Screens</a> ·
+  <a href="#install">Install</a> ·
   <a href="#build-from-source">Build from source</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#data-safety--privacy">Privacy</a> ·
@@ -34,7 +36,7 @@ Gastos is a personal finance application built with Expo and React Native. Track
 
 Built with a product-first mindset, Gastos focuses on **financial correctness**, **atomic balance updates**, **clear visual insights**, and **everyday speed**.
 
-> **Current release:** `v4.1.0` (Android `versionCode 50`). Supports Android & iOS via Expo, with biometric/PIN app lock, scheduled reminders, JSON backup & restore, and optional Telegram bot integration.
+> **Latest release:** [`v4.1.0`](https://github.com/Abhijith-0033/Gastos_expense/releases/tag/v4.1.0) (Android `versionCode 50`). Tap **[Download `gastos-v4.1.0.apk`](https://github.com/Abhijith-0033/Gastos_expense/releases/latest/download/gastos-v4.1.0.apk)** on your Android phone to download and install directly.
 
 <p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
 
@@ -115,6 +117,22 @@ Built with a product-first mindset, Gastos focuses on **financial correctness**,
   <a href="assets/store_screenshots/08_settings_preferences.png"><img src="assets/store_screenshots/08_settings_preferences.png" alt="Settings and preferences" width="23%" /></a>
 </p>
 <p align="center"><sub>Tap any screenshot to open it in full resolution.</sub></p>
+
+<p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
+
+## Install
+
+Download the latest Android APK directly on your phone:
+
+<p align="center">
+  <a href="https://github.com/Abhijith-0033/Gastos_expense/releases/latest/download/gastos-v4.1.0.apk"><img src="https://img.shields.io/badge/Download%20APK-Gastos%20v4.1.0-EA1F59?style=for-the-badge&logo=android&logoColor=white" alt="Download Gastos v4.1.0 APK" height="42" /></a>
+  &nbsp;
+  <a href="https://github.com/Abhijith-0033/Gastos_expense/releases"><img src="https://img.shields.io/badge/All%20Releases-GitHub-333333?style=for-the-badge&logo=github&logoColor=white" alt="All Releases" height="42" /></a>
+</p>
+
+1. Tap **Download APK** on your Android phone — `gastos-v4.1.0.apk` starts downloading immediately.
+2. Open the downloaded file from your notification shade or **Files** app.
+3. If prompted on first install, allow **Install unknown apps** for your browser, then tap **Install**.
 
 <p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
 
