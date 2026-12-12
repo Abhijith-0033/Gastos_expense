@@ -23,6 +23,7 @@
 <p align="center">
   <a href="https://github.com/Abhijith-0033/Gastos_expense/releases">Releases</a> ·
   <a href="#at-a-glance">At a glance</a> ·
+  <a href="#trailer">Trailer</a> ·
   <a href="#what-gastos-does">Features</a> ·
   <a href="#screens">Screens</a> ·
   <a href="#install">Install</a> ·
@@ -54,6 +55,18 @@ Built with a product-first mindset, Gastos focuses on **financial correctness**,
     <td width="33%" valign="top"><b>Protect</b><br />Offline-first SQLite database, biometric/PIN lock, atomic transactions and full JSON backup & restore.</td>
   </tr>
 </table>
+
+<p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
+
+## Trailer
+
+<p align="center">
+  <a href="assets/readme/trailer.mp4">
+    <img src="assets/readme/cover.png" alt="Gastos — watch the app trailer" width="520" />
+  </a>
+  <br />
+  <sub>▶ Tap to watch the Gastos app trailer (<code>trailer.mp4</code>)</sub>
+</p>
 
 <p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
 
