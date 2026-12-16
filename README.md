@@ -51,8 +51,8 @@ Built with a product-first mindset, Gastos focuses on **financial correctness**,
 <table>
   <tr>
     <td width="50%" valign="top">
-      <b>Buy Me a Coffee integration</b><br />
-      Added an in-app support screen, quick sheet, and customizable floating support button so users can support ongoing development in one tap.
+      <b>Expense Books & PDF Export</b><br />
+      Create dedicated books for trips, events or projects with isolated income, expenses, charts and one-tap PDF reports.
     </td>
     <td width="50%" valign="top">
       <b>Upgraded Bill Splitter</b><br />
