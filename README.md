@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Abhijith-0033/Gastos_expense/releases/latest"><img src="https://img.shields.io/github/v/release/Abhijith-0033/Gastos_expense?style=flat-square&label=release&color=EA1F59" alt="Latest release" /></a>
-  <a href="https://github.com/Abhijith-0033/Gastos_expense/releases"><img src="https://img.shields.io/github/downloads/Abhijith-0033/Gastos_expense/total?style=flat-square&color=333333" alt="Downloads" /></a>
+  <a href="https://github.com/Abhijith-0033/Gastos_expense/releases/latest"><img src="https://img.shields.io/github/v/release/Abhijith-0033/Gastos_expense?style=flat-square&label=release&color=EA1F59&v=4.1.0" alt="Latest release" /></a>
+  <a href="https://github.com/Abhijith-0033/Gastos_expense/releases"><img src="https://img.shields.io/github/downloads/Abhijith-0033/Gastos_expense/total?style=flat-square&color=333333&v=4.1.0" alt="Downloads" /></a>
   <img src="https://img.shields.io/badge/Expo-SDK%2054-000020?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 54" />
   <img src="https://img.shields.io/badge/React%20Native-0.81-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React Native 0.81" />
   <img src="https://img.shields.io/badge/Android-edge--to--edge-34C759?style=flat-square&logo=android&logoColor=white" alt="Android" />
@@ -118,18 +118,15 @@ Built with a product-first mindset, Gastos focuses on **financial correctness**,
 ## Screens
 
 <p align="center">
-  <a href="assets/store_screenshots/01_dashboard.png"><img src="assets/store_screenshots/01_dashboard.png" alt="Dashboard overview" width="23%" /></a>
-  <a href="assets/store_screenshots/02_analytics_charts.png"><img src="assets/store_screenshots/02_analytics_charts.png" alt="Analytics and interactive charts" width="23%" /></a>
-  <a href="assets/store_screenshots/03_expense_tracking.png"><img src="assets/store_screenshots/03_expense_tracking.png" alt="Expense tracking" width="23%" /></a>
-  <a href="assets/store_screenshots/04_bill_splitting.png"><img src="assets/store_screenshots/04_bill_splitting.png" alt="Bill splitting" width="23%" /></a>
+  <a href="assets/readme/screens/01-dashboard.png"><img src="assets/readme/screens/small/01-dashboard.jpg" alt="Your Money at a Glance: live balances, spending and 10+ financial tools" width="31%" /></a>
+  <a href="assets/readme/screens/02-quick-entry.png"><img src="assets/readme/screens/small/02-quick-entry.jpg" alt="Fast Transaction Entry: expense, income and transfer with calculator pad" width="31%" /></a>
+  <a href="assets/readme/screens/03-analytics.png"><img src="assets/readme/screens/small/03-analytics.jpg" alt="Charts & AI Forecast: monthly trends, income vs expense and predictions" width="31%" /></a>
 </p>
 <p align="center">
-  <a href="assets/store_screenshots/05_budget_overview.png"><img src="assets/store_screenshots/05_budget_overview.png" alt="Budget overview" width="23%" /></a>
-  <a href="assets/store_screenshots/06_recharge_reminders.png"><img src="assets/store_screenshots/06_recharge_reminders.png" alt="Recharge reminders" width="23%" /></a>
-  <a href="assets/store_screenshots/07_reports_export.png"><img src="assets/store_screenshots/07_reports_export.png" alt="Reports and PDF export" width="23%" /></a>
-  <a href="assets/store_screenshots/08_settings_preferences.png"><img src="assets/store_screenshots/08_settings_preferences.png" alt="Settings and preferences" width="23%" /></a>
+  <a href="assets/readme/screens/04-finance-lab.png"><img src="assets/readme/screens/small/04-finance-lab.jpg" alt="Finance Lab & Calendar: 12 intelligence metrics and spending heatmap" width="31%" /></a>
+  <a href="assets/readme/screens/05-settings.png"><img src="assets/readme/screens/small/05-settings.jpg" alt="Make It Yours: themes, PIN/biometric lock, bills and backups" width="31%" /></a>
 </p>
-<p align="center"><sub>Tap any screenshot to open it in full resolution.</sub></p>
+<p align="center"><sub>Tap any screen to open it in full resolution.</sub></p>
 
 <p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
 
