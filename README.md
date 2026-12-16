@@ -22,6 +22,8 @@
 <p align="center">
   <a href="https://github.com/Abhijith-0033/Gastos_expense/releases/latest/download/gastos-v4.1.0.apk"><img src="https://img.shields.io/badge/Download%20APK-Gastos%20v4.1.0-EA1F59?style=for-the-badge&logo=android&logoColor=white" alt="Download Gastos v4.1.0 APK" height="40" /></a>
   &nbsp;
+  <a href="https://www.instagram.com/gastos.expense"><img src="https://img.shields.io/badge/Instagram-@gastos.expense-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram @gastos.expense" height="40" /></a>
+  &nbsp;
   <a href="https://buymeacoffee.com/gastossuppz"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20Gastos-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=000000" alt="Buy Me a Coffee" height="40" /></a>
 </p>
 
@@ -277,6 +279,8 @@ Issues and pull requests are welcome. Before opening a PR, please follow the exi
 If Gastos helps you stay on top of your finances, you can support its development right inside the app (**Settings → Support**) or directly here:
 
 <p align="center">
+  <a href="https://www.instagram.com/gastos.expense"><img src="https://img.shields.io/badge/Instagram-@gastos.expense-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Follow Gastos on Instagram" height="40" /></a>
+  &nbsp;
   <a href="https://buymeacoffee.com/gastossuppz"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-gastossuppz-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=000000" alt="Buy Me a Coffee" height="40" /></a>
 </p>
 
