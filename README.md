@@ -62,7 +62,7 @@ Built with a product-first mindset, Gastos focuses on **financial correctness**,
 
 <p align="center">
   <a href="assets/readme/trailer.mp4">
-    <img src="assets/readme/trailer-preview.webp" alt="Gastos — 16-second trailer: dashboard, analytics, expense tracking, bill splitting and budgets" width="320" />
+    <img src="assets/readme/trailer-preview.webp" alt="Gastos — 23-second trailer: dashboard, analytics, expense tracking, bill splitting and budgets" width="320" />
   </a>
   <br />
   <sub>▶ Tap to watch the full trailer — 1080 × 1920, 60 fps, with sound.</sub>
