@@ -14,23 +14,28 @@
 <p align="center">
   <a href="https://github.com/Abhijith-0033/Gastos_expense/releases/latest"><img src="https://img.shields.io/github/v/release/Abhijith-0033/Gastos_expense?style=flat-square&label=release&color=EA1F59&v=4.1.0" alt="Latest release" /></a>
   <a href="https://github.com/Abhijith-0033/Gastos_expense/releases"><img src="https://img.shields.io/github/downloads/Abhijith-0033/Gastos_expense/total?style=flat-square&color=333333&v=4.1.0" alt="Downloads" /></a>
-  <img src="https://img.shields.io/badge/Expo-SDK%2054-000020?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 54" />
-  <img src="https://img.shields.io/badge/React%20Native-0.81-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React Native 0.81" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-333333?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Android-edge--to--edge-34C759?style=flat-square&logo=android&logoColor=white" alt="Android" />
   <img src="https://img.shields.io/badge/storage-SQLite%20local--first-333333?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite local-first" />
 </p>
 
 <p align="center">
+  <a href="https://github.com/Abhijith-0033/Gastos_expense/releases/latest/download/gastos-v4.1.0.apk"><img src="https://img.shields.io/badge/Download%20APK-Gastos%20v4.1.0-EA1F59?style=for-the-badge&logo=android&logoColor=white" alt="Download Gastos v4.1.0 APK" height="40" /></a>
+  &nbsp;
+  <a href="https://buymeacoffee.com/gastossuppz"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20Gastos-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=000000" alt="Buy Me a Coffee" height="40" /></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Abhijith-0033/Gastos_expense/releases">Releases</a> ·
+  <a href="#whats-new-in-v410">What's new</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="#at-a-glance">At a glance</a> ·
   <a href="#trailer">Trailer</a> ·
   <a href="#what-gastos-does">Features</a> ·
   <a href="#screens">Screens</a> ·
   <a href="#install">Install</a> ·
-  <a href="#build-from-source">Build from source</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#data-safety--privacy">Privacy</a> ·
-  <a href="#support">Support</a>
+  <a href="#faq">FAQ</a> ·
+  <a href="PRIVACY.md">Privacy</a>
 </p>
 
 Gastos is a personal finance application built with Expo and React Native. Track daily expenses, income and transfers across multiple accounts, manage budgets and savings goals, split bills with friends, monitor EMIs, debts and chit funds, and export clean PDF reports — all stored locally on your device in SQLite with no mandatory account required.
@@ -38,6 +43,35 @@ Gastos is a personal finance application built with Expo and React Native. Track
 Built with a product-first mindset, Gastos focuses on **financial correctness**, **atomic balance updates**, **clear visual insights**, and **everyday speed**.
 
 > **Latest release:** [`v4.1.0`](https://github.com/Abhijith-0033/Gastos_expense/releases/tag/v4.1.0) (Android `versionCode 50`). Tap **[Download `gastos-v4.1.0.apk`](https://github.com/Abhijith-0033/Gastos_expense/releases/latest/download/gastos-v4.1.0.apk)** on your Android phone to download and install directly.
+
+<p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
+
+## What's new in v4.1.0
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Buy Me a Coffee integration</b><br />
+      Added an in-app support screen, quick sheet, and customizable floating support button so users can support ongoing development in one tap.
+    </td>
+    <td width="50%" valign="top">
+      <b>Upgraded Bill Splitter</b><br />
+      New modular <b>Balances</b> and <b>Summary</b> tabs, emoji group picker, and an improved settlement engine to track who owes whom cleanly.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Finance Lab & AI Forecast</b><br />
+      12 on-device intelligence metrics — savings rate, cash flow, burn rate, runway, emergency fund, debt-to-income, net worth — plus monthly spend forecasts.
+    </td>
+    <td width="50%" valign="top">
+      <b>Dedicated Transaction Detail</b><br />
+      Inspect, edit, or review any transaction cleanly from a dedicated detail view with updated scheduled-expense reliability.
+    </td>
+  </tr>
+</table>
+
+<p align="center"><a href="CHANGELOG.md">Full v4.1.0 changelog</a></p>
 
 <p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
 
@@ -132,17 +166,25 @@ Built with a product-first mindset, Gastos focuses on **financial correctness**,
 
 ## Install
 
-Download the latest Android APK directly on your phone:
+Download the latest Android APK directly on your phone, or add Gastos to Obtainium for automatic release updates:
 
 <p align="center">
   <a href="https://github.com/Abhijith-0033/Gastos_expense/releases/latest/download/gastos-v4.1.0.apk"><img src="https://img.shields.io/badge/Download%20APK-Gastos%20v4.1.0-EA1F59?style=for-the-badge&logo=android&logoColor=white" alt="Download Gastos v4.1.0 APK" height="42" /></a>
   &nbsp;
+  <a href="obtainium://app/add?url=https://github.com/Abhijith-0033/Gastos_expense"><img src="https://img.shields.io/badge/Get%20updates%20on-Obtainium-FA9169?style=for-the-badge" alt="Obtainium" height="42" /></a>
+  &nbsp;
   <a href="https://github.com/Abhijith-0033/Gastos_expense/releases"><img src="https://img.shields.io/badge/All%20Releases-GitHub-333333?style=for-the-badge&logo=github&logoColor=white" alt="All Releases" height="42" /></a>
+</p>
+
+<p align="center">
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://github.com/Abhijith-0033/Gastos_expense/releases/latest/download/gastos-v4.1.0.apk" alt="Scan QR code to download Gastos v4.1.0 APK" width="150" />
+  <br />
+  <sub>On a laptop? Scan with your phone camera to download <code>gastos-v4.1.0.apk</code> directly.</sub>
 </p>
 
 1. Tap **Download APK** on your Android phone — `gastos-v4.1.0.apk` starts downloading immediately.
 2. Open the downloaded file from your notification shade or **Files** app.
-3. If prompted on first install, allow **Install unknown apps** for your browser, then tap **Install**.
+3. If prompted on first install, allow **Install unknown apps** for your browser, then tap **Install** *(tap **Install anyway** if Google Play Protect shows a sideload check — Gastos is signed and 100% offline-first)*.
 
 <p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
 
@@ -207,6 +249,15 @@ Gastos uses file-based routing via **Expo Router** with React Compiler enabled, 
 
 <p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
 
+## FAQ
+
+- **Does Gastos upload my financial data anywhere?**
+  No. Everything is stored locally on your phone in SQLite. No account or internet connection is required.
+- **Why does Android ask about "Install unknown apps" or Play Protect?**
+  Because you are downloading the APK directly from GitHub instead of the Google Play Store. Gastos is signed, has no trackers, and explicitly blocks microphone and overlay permissions in `app.json`.
+- **How do I back up my data before updating?**
+  Go to **Settings → Backup & Restore** to export a full JSON backup anytime. Installing a newer signed APK over your existing Gastos install preserves your local database.
+
 ## Data safety & privacy
 
 - **Local-first by default:** Your transactions, accounts, budgets, books, debts and reminders live on your device in SQLite. No cloud account is required to use Gastos.
@@ -215,16 +266,22 @@ Gastos uses file-based routing via **Expo Router** with React Compiler enabled, 
 - **On-device security:** Optional PIN and biometric lock keep sensitive financial information protected via `expo-secure-store` and `expo-local-authentication`.
 - **Minimal permissions:** Audio recording, system overlay, and unrelated media permissions are explicitly blocked in `app.json`.
 
+See [PRIVACY.md](PRIVACY.md) for the full policy.
+
 ## Contributing
 
 Issues and pull requests are welcome. Before opening a PR, please follow the existing project structure and design tokens, run `npm run lint`, and keep secrets, `.env` files, signing keys and build outputs out of commits.
 
 ## Support
 
-If Gastos helps you stay on top of your finances, you can support its development right inside the app via the **Buy Me a Coffee** screen (**Settings → Support**).
+If Gastos helps you stay on top of your finances, you can support its development right inside the app (**Settings → Support**) or directly here:
+
+<p align="center">
+  <a href="https://buymeacoffee.com/gastossuppz"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-gastossuppz-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=000000" alt="Buy Me a Coffee" height="40" /></a>
+</p>
 
 ## License
 
-Private / All rights reserved unless otherwise specified by the repository owner.
+Gastos is released under the [MIT License](LICENSE).
 
 <p align="center"><img src="assets/readme/divider.svg" alt="" width="880" /></p>
